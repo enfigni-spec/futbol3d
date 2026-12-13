@@ -84,6 +84,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .big b{display:inline-block;padding:0 10px}
 @media (max-height:480px){.card{padding:14px 18px}.card h1{font-size:36px}.sub{margin-bottom:10px}.btn{height:44px;font-size:20px;margin-top:8px}.keys{display:none}.big{font-size:52px}}
 </style>
+<style>
+#rotov{display:none;position:fixed;inset:0;z-index:9;place-items:center;text-align:center;background:var(--bg);padding:24px}
+#rotov b{display:block;font:800 34px/1.1 "Barlow Condensed",sans-serif;margin-top:18px}
+#rotov svg{width:96px;height:96px;animation:tilt 1.6s ease-in-out infinite}
+@keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (pointer:coarse){body.playing #rotov{display:grid}}
+</style>
+<div id="rotov"><div><svg viewBox="0 0 24 24" fill="none" stroke="#d9f540" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="18.5" r=".8" fill="#d9f540"/></svg><b>Telefonu yan çevir</b><p>Maç yatay oynanıyor. Çevirince oyun kaldığı yerden devam eder.</p></div></div>
 <div id="menu" class="ov">
   <div class="card">
     <h1>Futbol 3D</h1>
@@ -92,7 +100,6 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <button class="btn pri" id="go">Bilgisayara karşı oyna</button>
     <button class="btn" disabled>Arkadaşlarla online <small>yakında</small></button>
     <p class="keys">Top sendeyken: ŞUT'a basılı tut, güç dolsun; basılıyken joystick'i yana çekersen falso. PAS, ARA PAS, ÇALIM. Top sende değilken: KAY ile kayarak müdahale, DEĞİŞ ile oyuncu değiştir. DEPAR'a basılı tut, hızlan. Klavyede: WASD, Boşluk şut/kay, E pas, Q ara pas, F çalım, Shift depar.</p>
-    <p class="rot">Telefonu yan çevirirsen sahayı daha geniş görürsün.</p>
   </div>
 </div>
 <div id="pause" class="ov" hidden>
@@ -118,7 +125,7 @@ const L=56,W=34,HL=L/2,HW=W/2,GW=7,GH=2.4,BR=.24;
 const $=i=>document.getElementById(i);
 const cl=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a);
 const ang=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
-const AIS=[6.4,7.5,8.3],HS=8.7,STEAL=[1.0,1.9,2.9],GKS=[7,8.5,10],SAVE=[.5,.68,.82];
+const AIS=[6.4,7.5,8.3],HS=8.7,STEAL=[1.0,1.9,2.9],GKS=[6.6,7.9,9.3],SAVE=[.4,.57,.72];
 let diff=1,mode='demo',phase='run',paused=false,clock=180,score=[0,0],kickTeam=0,msgT=0,lock=0,ctl=null,chg=-1,stun=0;
 let stam=1,spr=false,sprBtn=false,slideT=0,slideHit=false,slideTry=false,skillT=0,skillCd=0,aim0=[1,0],skDir=[1,0];
 const CURL=14;
@@ -295,7 +302,7 @@ function hShoot(c,aim){
   const[ax,az]=aim||aimDir();let tx=ctl.x+ax*20,tz=ctl.z+az*20;
   if(ax>.15){
     const t=(HL-ctl.x)/ax,dist=HL-ctl.x;
-    tz=cl(ctl.z+az*t,-GW/2+.4,GW/2-.4)+rnd(-1,1)*dist/28;tx=HL+.5;
+    tz=cl(ctl.z+az*t,-GW/2+.4,GW/2-.4)+rnd(-1,1)*dist/38;tx=HL+.5;
   }
   let lift=2+c*6;if(c>.93)lift+=rnd(2,6);
   shootAt(ctl,tx,tz,14+c*20,lift,curlNow(aim));
@@ -502,8 +509,15 @@ function over(){
   $('eT').textContent=score[0]>score[1]?'Kazandın!':score[0]<score[1]?'Kaybettin':'Berabere';
   show('end');
 }
-function show(id){for(const o of['menu','pause','end'])$(o).hidden=o!==id;const m=mode==='match'&&!id;$('hud').style.display=mode==='match'?'flex':'none';$('pz').style.display=m?'block':'none';$('ctrls').style.display=m?'block':'none'}
-function start(){mode='match';paused=false;stam=1;score=[0,0];clock=180;kickTeam=0;ctl=null;sc();tm();kickoff();show(null)}
+function show(id){document.body.classList.toggle('playing',mode==='match'&&!id);for(const o of['menu','pause','end'])$(o).hidden=o!==id;const m=mode==='match'&&!id;$('hud').style.display=mode==='match'?'flex':'none';$('pz').style.display=m?'block':'none';$('ctrls').style.display=m?'block':'none'}
+function goLand(){
+  if(!matchMedia('(pointer:coarse)').matches)return;
+  try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
+    const pr=f&&f.call(d);const lk=()=>{try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}};
+    if(pr&&pr.then)pr.then(lk).catch(()=>{});else lk();
+  }catch(e){}
+}
+function start(){goLand();mode='match';paused=false;stam=1;score=[0,0];clock=180;kickTeam=0;ctl=null;sc();tm();kickoff();show(null)}
 function toMenu(){mode='demo';paused=false;ctl=null;kickTeam=0;kickoff();show('menu')}
 
 let lastLab='',lastSt=-1;
@@ -512,8 +526,10 @@ function labels(){
   if(k!==lastLab){lastLab=k;bS.textContent=has?'ŞUT':'KAY';bP.textContent=has?'PAS':'DEĞİŞ';bT.classList.toggle('off',!has);bK.classList.toggle('off',!has)}
   if(Math.abs(stam-lastSt)>.01){lastSt=stam;const q=stam*100;bR.style.background=`linear-gradient(to top,#f59e0b ${q}%,#cbd5e1 ${q}%)`}
 }
+const portraitQ=matchMedia('(orientation:portrait) and (pointer:coarse)');
 function update(dt){
   if(paused||phase==='over')return;
+  if(mode==='match'&&portraitQ.matches)return;
   if(mode==='match'&&phase==='run'){clock-=dt;if(clock<=0){clock=0;tm();over();return}tm()}
   if(phase==='goal'){msgT-=dt;if(msgT<=0)kickoff()}
   if(mode==='match')autoSwitch(dt);
