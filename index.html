@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Futbol 3D</title>
-<meta name="claude:search" content="A 3D arcade football (soccer) game played five-a-side in a night stadium under floodlights. The player controls the red team against a blue computer team, running with an on-screen joystick and using shoot and pass buttons, or the keyboard. Matches last three minutes, with through passes, sprinting, slide tackles, skill moves and curled shots, plus a scoreboard, goal celebrations and three difficulty levels.">
+<meta name="claude:search" content="A 3D arcade football (soccer) game played five-a-side in a night stadium under floodlights. The player picks one of thirty club sides with real squad names, sets a starting five from ten players shown as cartoon avatars, and plays against a computer team, running with an on-screen joystick and using shoot and pass buttons, or the keyboard. Matches last three minutes, with through passes, sprinting, slide tackles, skill moves and curled shots, plus a scoreboard, goal celebrations and three difficulty levels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -29,8 +29,11 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #pz{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:44px;height:44px;border-radius:10px;border:0;background:rgba(6,14,28,.85);color:var(--ink);font-size:20px;display:none;z-index:3}
 #ban{position:fixed;left:0;right:0;top:22%;text-align:center;font:800 clamp(56px,14vw,120px)/1 "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 6px 30px rgba(0,0,0,.6);opacity:0;transform:scale(.6);transition:.35s;pointer-events:none;z-index:4}
 #ban.on{opacity:1;transform:scale(1)}
+#ban small{display:block;font-size:.32em;margin-top:6px}
+#who{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));background:rgba(6,14,28,.8);padding:6px 12px;border-radius:8px;font:600 16px/1.2 "Barlow Condensed",sans-serif;display:none;z-index:2;white-space:nowrap;pointer-events:none}
 </style>
-<div id="hud"><span class="tr">KIR</span><span id="sc">0 - 0</span><span class="tb">MAV</span><span id="tm">3:00</span></div>
+<div id="hud"><span id="hA" class="tr">KIR</span><span id="sc">0 - 0</span><span id="hB" class="tb">MAV</span><span id="tm">3:00</span></div>
+<div id="who"></div>
 <button id="pz" aria-label="Duraklat">II</button>
 <div id="ban"></div>
 
@@ -95,24 +98,69 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div id="menu" class="ov">
   <div class="card">
     <h1>Futbol 3D</h1>
-    <p class="sub">5'e 5 arcade maç · 3 dakika</p>
+    <p class="sub">30 takım · 5'e 5 arcade maç · 3 dakika</p>
     <div class="seg" id="dif"><button data-d="0">Kolay</button><button data-d="1" class="on">Normal</button><button data-d="2">Zor</button></div>
     <button class="btn pri" id="go">Bilgisayara karşı oyna</button>
     <button class="btn" disabled>Arkadaşlarla online <small>yakında</small></button>
     <p class="keys">Top sendeyken: ŞUT'a basılı tut, güç dolsun; basılıyken joystick'i yana çekersen falso. PAS, ARA PAS, ÇALIM. Top sende değilken: KAY ile kayarak müdahale, DEĞİŞ ile oyuncu değiştir. DEPAR'a basılı tut, hızlan. Klavyede: WASD, Boşluk şut/kay, E pas, Q ara pas, F çalım, Shift depar.</p>
   </div>
 </div>
+<style>
+.card.wide{max-width:780px;text-align:left}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.row h2{margin:0;flex:1}
+.back{width:44px;height:44px;border:0;border-radius:10px;background:#1c2d4a;color:var(--ink);font-size:26px;flex:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.tabs button{flex:none;height:40px;padding:0 14px;border:0;border-radius:20px;background:#13233d;color:#a9b8cc;font-size:18px;font-weight:600}
+.tabs button.on{background:var(--acc);color:#0b1322}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.tm{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 10px;border:0;border-radius:12px;background:#13233d;color:var(--ink);font:600 18px/1.1 "Barlow Condensed",sans-serif;text-align:left}
+.tm:hover,.tm:focus-visible{background:#1c3152}
+.tm:disabled{opacity:.35}
+.bdg{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 12px/1 "Barlow Condensed",sans-serif;border:2px solid rgba(255,255,255,.25);text-shadow:0 0 3px rgba(0,0,0,.6)}
+.card h3{margin:12px 0 6px;font:600 18px "Barlow Condensed",sans-serif;color:#a9b8cc}
+.pcs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.pc{position:relative;border:2px solid transparent;border-radius:12px;background:#13233d;color:var(--ink);padding:6px 4px 8px;text-align:center;font:600 14px/1.15 Barlow,sans-serif}
+.pc svg{display:block;width:100%;max-width:72px;margin:0 auto 4px}
+.pc b{display:block;font:700 15px/1.1 "Barlow Condensed",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc i{font-style:normal;color:#a9b8cc;font-size:12px}
+.pc .ov2{position:absolute;top:4px;right:4px;background:var(--acc);color:#0b1322;border-radius:6px;padding:1px 5px;font:800 13px "Barlow Condensed",sans-serif}
+.pc .sl{position:absolute;top:4px;left:4px;background:#0b1426;color:#cbd5e1;border-radius:6px;padding:1px 5px;font:700 12px "Barlow Condensed",sans-serif}
+.pc.sel{border-color:var(--acc);background:#1d3355}
+.hint{margin:10px 0 0;font-size:14px;color:#a9b8cc}
+.vs{display:flex;align-items:center;gap:8px;color:#a9b8cc;margin:0 0 4px}
+@media (max-width:520px){.pcs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<div id="pick" class="ov" hidden>
+  <div class="card wide">
+    <div class="row"><button class="back" id="pkBack" aria-label="Geri">‹</button><h2 id="pkT">Takımını seç</h2></div>
+    <div class="tabs" id="lgT"></div>
+    <div class="tgrid" id="tg"></div>
+    <button class="btn" id="pkRnd" hidden>Rastgele rakip</button>
+  </div>
+</div>
+<div id="squad" class="ov" hidden>
+  <div class="card wide">
+    <div class="row"><button class="back" id="sqBack" aria-label="Geri">‹</button><h2 id="sqT">Kadro</h2></div>
+    <div class="vs" id="sqVs"></div>
+    <h3>İlk 5</h3><div class="pcs" id="sq1"></div>
+    <h3>Yedekler</h3><div class="pcs" id="sq2"></div>
+    <p class="hint">Değiştirmek için iki oyuncuya sırayla dokun. Kaleci yalnızca kaleciyle değişir. Güç değerleri oyun için verildi.</p>
+    <button class="btn pri" id="sqGo">Maça başla</button>
+  </div>
+</div>
 <div id="pause" class="ov" hidden>
   <div class="card">
     <h2>Duraklatıldı</h2>
     <button class="btn pri" id="res">Devam et</button>
+    <button class="btn" id="subs">Oyuncu değişikliği</button>
     <button class="btn" id="quit">Menüye dön</button>
   </div>
 </div>
 <div id="end" class="ov" hidden>
   <div class="card">
     <h2 id="eT">Maç bitti</h2>
-    <div class="big"><b style="color:var(--red)" id="e0">0</b>-<b style="color:#7aa5ff" id="e1">0</b></div>
+    <div class="big"><b id="e0">0</b>-<b id="e1">0</b></div>
     <button class="btn pri" id="again">Tekrar oyna</button>
     <button class="btn" id="menuB">Menü</button>
   </div>
@@ -129,6 +177,43 @@ const AIS=[6.4,7.5,8.3],HS=8.7,STEAL=[1.0,1.9,2.9],GKS=[6.6,7.9,9.3],SAVE=[.4,.5
 let diff=1,mode='demo',phase='run',paused=false,clock=180,score=[0,0],kickTeam=0,msgT=0,lock=0,ctl=null,chg=-1,stun=0;
 let stam=1,spr=false,sprBtn=false,slideT=0,slideHit=false,slideTry=false,skillT=0,skillCd=0,aim0=[1,0],skDir=[1,0];
 const CURL=14;
+const TEAMS=[{"k":"ars","n":"Arsenal","s":"ARS","lg":"ENG","c1":"#db0007","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["David Raya",1,"GK",87],["William Saliba",2,"DF",88],["Declan Rice",41,"MF",88],["Bukayo Saka",7,"FW",89],["Viktor Gyökeres",14,"FW",86],["Kepa",13,"GK",79],["Gabriel",6,"DF",87],["Martin Ødegaard",8,"MF",87],["Eberechi Eze",10,"MF",85],["Noni Madueke",20,"FW",81]]},{"k":"che","n":"Chelsea","s":"CHE","lg":"ENG","c1":"#034694","c2":"#ffffff","sh":"#034694","pt":"p","pl":[["Emiliano Martínez",1,"GK",85],["Levi Colwill",6,"DF",82],["Moisés Caicedo",25,"MF",88],["Cole Palmer",10,"MF",88],["João Pedro",9,"FW",83],["Mike Penders",39,"GK",72],["Reece James",24,"DF",84],["Morgan Rogers",17,"MF",82],["Estêvão",41,"FW",83],["Pedro Neto",7,"FW",82]]},{"k":"mci","n":"Manchester City","s":"MCI","lg":"ENG","c1":"#6cabdd","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["Gianluigi Donnarumma",1,"GK",89],["Rúben Dias",3,"DF",87],["Phil Foden",47,"MF",86],["Erling Haaland",9,"FW",91],["Jérémy Doku",11,"FW",84],["Gerónimo Rulli",28,"GK",80],["Marc Guéhi",6,"DF",84],["Rayan Cherki",10,"MF",84],["Antoine Semenyo",42,"MF",83],["Joško Gvardiol",24,"DF",85]]},{"k":"liv","n":"Liverpool","s":"LIV","lg":"ENG","c1":"#c8102e","c2":"#f6eb61","sh":"#c8102e","pt":"p","pl":[["Alisson",1,"GK",88],["Virgil van Dijk",4,"DF",88],["Florian Wirtz",7,"MF",88],["Alexander Isak",9,"FW",88],["Hugo Ekitike",22,"FW",84],["Giorgi Mamardashvili",25,"GK",81],["Jeremie Frimpong",30,"DF",83],["Dominik Szoboszlai",8,"MF",85],["Alexis Mac Allister",10,"MF",86],["Cody Gakpo",18,"FW",84]]},{"k":"mun","n":"Manchester United","s":"MUN","lg":"ENG","c1":"#da291c","c2":"#fbe122","sh":"#ffffff","pt":"p","pl":[["Senne Lammens",1,"GK",78],["Matthijs de Ligt",4,"DF",81],["Bruno Fernandes",8,"MF",86],["Matheus Cunha",10,"FW",83],["Bryan Mbeumo",19,"FW",84],["Karl Darlow",12,"GK",70],["Leny Yoro",15,"DF",80],["Kobbie Mainoo",37,"MF",80],["Benjamin Šeško",30,"FW",82],["Amad Diallo",16,"FW",81]]},{"k":"rma","n":"Real Madrid","s":"RMA","lg":"ESP","c1":"#ffffff","c2":"#febe10","sh":"#ffffff","pt":"p","pl":[["Thibaut Courtois",1,"GK",89],["Dean Huijsen",4,"DF",84],["Jude Bellingham",5,"MF",89],["Kylian Mbappé",10,"FW",91],["Vinícius Júnior",7,"FW",89],["Andriy Lunin",13,"GK",78],["Antonio Rüdiger",22,"DF",84],["Federico Valverde",8,"MF",88],["Arda Güler",15,"MF",84],["Rodrygo",11,"FW",84]]},{"k":"bar","n":"Barcelona","s":"BAR","lg":"ESP","c1":"#a50044","c2":"#004d98","sh":"#004d98","pt":"s","pl":[["Joan Garcia",13,"GK",84],["Pau Cubarsí",5,"DF",84],["Pedri",8,"MF",89],["Lamine Yamal",10,"FW",91],["Raphinha",11,"FW",88],["Wojciech Szczęsny",25,"GK",80],["Jules Koundé",23,"DF",85],["Frenkie de Jong",21,"MF",85],["Dani Olmo",20,"MF",84],["Fermín López",16,"MF",83]]},{"k":"atm","n":"Atlético Madrid","s":"ATM","lg":"ESP","c1":"#cb3524","c2":"#ffffff","sh":"#1c2c5b","pt":"s","pl":[["Jan Oblak",13,"GK",86],["Cristian Romero",21,"DF",85],["Pablo Barrios",8,"MF",83],["Julián Álvarez",19,"FW",88],["Ademola Lookman",11,"FW",84],["Juan Musso",1,"GK",76],["Dávid Hancko",17,"DF",82],["Álex Baena",10,"MF",84],["Alexander Sørloth",9,"FW",82],["Giuliano Simeone",20,"MF",80]]},{"k":"bet","n":"Real Betis","s":"BET","lg":"ESP","c1":"#00954c","c2":"#ffffff","sh":"#ffffff","pt":"s","pl":[["Álvaro Valles",1,"GK",77],["Natan",4,"DF",77],["Isco",22,"MF",83],["Antony",7,"FW",81],["Cucho Hernández",9,"FW",79],["Héctor Bellerín",2,"DF",76],["Giovanni Lo Celso",20,"MF",80],["Pablo Fornals",8,"MF",79],["Abde Ezzalzouli",10,"FW",80],["Dani Ceballos",25,"MF",79]]},{"k":"sev","n":"Sevilla","s":"SEV","lg":"ESP","c1":"#ffffff","c2":"#d81e05","sh":"#ffffff","pt":"p","pl":[["Odysseas Vlachodimos",1,"GK",76],["Marcão",23,"DF",76],["Lucien Agoumé",6,"MF",77],["Rubén Vargas",11,"FW",78],["Isaac Romero",16,"FW",76],["Fran González",13,"GK",68],["Kike Salas",4,"DF",74],["Peque Fernández",10,"MF",75],["Chidera Ejuke",21,"FW",77],["Gabriel Suazo",17,"DF",75]]},{"k":"juv","n":"Juventus","s":"JUV","lg":"ITA","c1":"#ffffff","c2":"#111111","sh":"#111111","pt":"s","pl":[["Guglielmo Vicario",25,"GK",84],["Bremer",3,"DF",85],["Manuel Locatelli",5,"MF",82],["Kenan Yıldız",10,"FW",86],["Nick Woltemade",27,"FW",82],["Kamil Grabara",1,"GK",80],["Pierre Kalulu",15,"DF",80],["Khéphren Thuram",19,"MF",82],["Francisco Conceição",7,"FW",82],["Edon Zhegrova",11,"FW",82]]},{"k":"int","n":"Inter","s":"INT","lg":"ITA","c1":"#0068a8","c2":"#111111","sh":"#111111","pt":"s","pl":[["Josep Martínez",1,"GK",80],["Alessandro Bastoni",95,"DF",86],["Nicolò Barella",23,"MF",86],["Lautaro Martínez",10,"FW",88],["Marcus Thuram",9,"FW",85],["Ivan Provedel",49,"GK",79],["Manuel Akanji",25,"DF",84],["Hakan Çalhanoğlu",20,"MF",85],["Federico Dimarco",32,"DF",84],["Pio Esposito",94,"FW",79]]},{"k":"mil","n":"Milan","s":"MIL","lg":"ITA","c1":"#fb090b","c2":"#111111","sh":"#ffffff","pt":"s","pl":[["Mike Maignan",16,"GK",87],["Strahinja Pavlović",31,"DF",82],["Luka Modrić",14,"MF",84],["Christian Pulisic",11,"MF",85],["Gonçalo Ramos",9,"FW",82],["Pietro Terracciano",1,"GK",72],["Matteo Gabbia",46,"DF",79],["Adrien Rabiot",12,"MF",83],["Alexis Saelemaekers",56,"MF",81],["Ardon Jashari",30,"MF",80]]},{"k":"nap","n":"Napoli","s":"NAP","lg":"ITA","c1":"#12a0d7","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["Vanja Milinković-Savić",32,"GK",81],["Alessandro Buongiorno",4,"DF",83],["Scott McTominay",8,"MF",86],["Kevin De Bruyne",11,"MF",85],["Rasmus Højlund",19,"FW",83],["Alex Meret",1,"GK",80],["Giovanni Di Lorenzo",22,"DF",82],["Stanislav Lobotka",68,"MF",84],["David Neres",7,"FW",81],["Noa Lang",70,"FW",80]]},{"k":"rom","n":"Roma","s":"ROM","lg":"ITA","c1":"#8e1f2f","c2":"#f0bc42","sh":"#ffffff","pt":"p","pl":[["Mile Svilar",99,"GK",86],["Evan Ndicka",5,"DF",82],["Manu Koné",17,"MF",83],["Paulo Dybala",21,"FW",82],["Matías Soulé",18,"FW",82],["Pierluigi Gollini",95,"GK",74],["Gianluca Mancini",23,"DF",81],["Lorenzo Pellegrini",7,"MF",80],["Donyell Malen",14,"FW",81],["Bryan Cristante",4,"MF",79]]},{"k":"bay","n":"Bayern Münih","s":"BAY","lg":"GER","c1":"#dc052d","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["Manuel Neuer",1,"GK",85],["Dayot Upamecano",2,"DF",85],["Joshua Kimmich",6,"MF",87],["Harry Kane",9,"FW",90],["Michael Olise",17,"FW",89],["Jonas Urbig",40,"GK",78],["Jonathan Tah",4,"DF",85],["Jamal Musiala",10,"MF",88],["Luis Díaz",14,"FW",86],["Alphonso Davies",19,"DF",83]]},{"k":"bvb","n":"Borussia Dortmund","s":"BVB","lg":"GER","c1":"#fde100","c2":"#111111","sh":"#111111","pt":"p","pl":[["Gregor Kobel",1,"GK",86],["Nico Schlotterbeck",4,"DF",85],["Jobe Bellingham",7,"MF",81],["Serhou Guirassy",9,"FW",85],["Maximilian Beier",14,"FW",82],["Alexander Meyer",33,"GK",70],["Waldemar Anton",3,"DF",80],["Marcel Sabitzer",20,"MF",80],["Felix Nmecha",8,"MF",81],["Ethan Nwaneri",18,"MF",81]]},{"k":"rbl","n":"RB Leipzig","s":"RBL","lg":"GER","c1":"#ffffff","c2":"#dd0741","sh":"#ffffff","pt":"p","pl":[["Maarten Vandevoordt",26,"GK",79],["Willi Orbán",4,"DF",81],["Christoph Baumgartner",14,"MF",81],["Antonio Nusa",7,"FW",82],["Johan Bakayoko",11,"FW",80],["Ørjan Nyland",1,"GK",74],["Castello Lukeba",23,"DF",81],["David Raum",22,"DF",80],["Conrad Harder",9,"FW",78],["Assan Ouédraogo",8,"MF",79]]},{"k":"b04","n":"Bayer Leverkusen","s":"B04","lg":"GER","c1":"#e32221","c2":"#111111","sh":"#111111","pt":"p","pl":[["Mark Flekken",1,"GK",82],["Edmond Tapsoba",12,"DF",82],["Aleix García",24,"MF",83],["Patrik Schick",14,"FW",82],["Malik Tillman",10,"FW",82],["Janis Blaswich",28,"GK",74],["Jarell Quansah",4,"DF",80],["Robert Andrich",8,"MF",80],["Martin Terrier",11,"FW",79],["Jonas Hofmann",7,"MF",78]]},{"k":"tsg","n":"Hoffenheim","s":"TSG","lg":"GER","c1":"#1961b5","c2":"#ffffff","sh":"#1961b5","pt":"p","pl":[["Oliver Baumann",1,"GK",80],["Ozan Kabak",5,"DF",78],["Wouter Burger",18,"MF",77],["Andrej Kramarić",27,"FW",80],["Fisnik Asllani",11,"FW",77],["Luca Philipp",37,"GK",68],["Robin Hranáč",2,"DF",76],["Leon Avdullahu",7,"MF",76],["Adam Hložek",10,"FW",77],["Tim Lemperle",19,"FW",75]]},{"k":"psg","n":"Paris Saint-Germain","s":"PSG","lg":"FRA","c1":"#004170","c2":"#da291c","sh":"#004170","pt":"p","pl":[["Lucas Chevalier",30,"GK",84],["Marquinhos",5,"DF",85],["Vitinha",17,"MF",89],["Ousmane Dembélé",10,"FW",90],["Khvicha Kvaratskhelia",7,"FW",88],["Matvey Safonov",39,"GK",80],["Achraf Hakimi",2,"DF",87],["João Neves",87,"MF",86],["Désiré Doué",14,"FW",85],["Nuno Mendes",25,"DF",86]]},{"k":"gs","n":"Galatasaray","s":"GS","lg":"TUR","c1":"#fdb912","c2":"#a90432","sh":"#a90432","pt":"h","pl":[["Uğurcan Çakır",1,"GK",80],["Davinson Sánchez",6,"DF",80],["Lucas Torreira",34,"MF",80],["Victor Osimhen",45,"FW",87],["Rafael Leão",27,"FW",85],["Günay Güvenç",19,"GK",72],["Abdülkerim Bardakcı",42,"DF",78],["İlkay Gündoğan",20,"MF",82],["Leroy Sané",10,"FW",83],["Barış Alper Yılmaz",53,"FW",80]]},{"k":"fb","n":"Fenerbahçe","s":"FB","lg":"TUR","c1":"#002d72","c2":"#ffed00","sh":"#ffffff","pt":"s","pl":[["Ederson",31,"GK",84],["Milan Škriniar",37,"DF",82],["N'Golo Kanté",91,"MF",83],["Mason Greenwood",11,"FW",84],["Kerem Aktürkoğlu",7,"FW",81],["Mert Günok",34,"GK",76],["Nathan Aké",15,"DF",80],["Mattéo Guendouzi",6,"MF",81],["Marco Asensio",10,"MF",82],["Romelu Lukaku",9,"FW",80]]},{"k":"bjk","n":"Beşiktaş","s":"BJK","lg":"TUR","c1":"#ffffff","c2":"#111111","sh":"#111111","pt":"s","pl":[["Alexander Nübel",1,"GK",80],["Emmanuel Agbadou",12,"DF",78],["Orkun Kökçü",10,"MF",83],["Dušan Vlahović",28,"FW",83],["Leandro Trossard",19,"MF",82],["Doğan Alemdar",80,"GK",72],["Tiago Djaló",35,"DF",77],["Wilfred Ndidi",4,"MF",79],["Milot Rashica",7,"FW",76],["Semih Kılıçsoy",90,"FW",76]]},{"k":"ts","n":"Trabzonspor","s":"TS","lg":"TUR","c1":"#8b1538","c2":"#3fa9f5","sh":"#ffffff","pt":"h","pl":[["André Onana",24,"GK",80],["Stefan Savić",15,"DF",79],["Fabinho",6,"MF",79],["Mohamed Salah",10,"FW",85],["Paul Onuachu",30,"FW",79],["Ahmet Doğan Yıldırım",1,"GK",66],["Chibuike Nwaiwu",27,"DF",76],["Ruslan Malinovskyi",17,"MF",78],["Ernest Muçi",7,"MF",76],["Okay Yokuşlu",5,"MF",74]]},{"k":"koc","n":"Kocaelispor","s":"KOC","lg":"TUR","c1":"#00843d","c2":"#111111","sh":"#111111","pt":"s","pl":[["Aleksandar Jovanović",1,"GK",72],["Massadio Haïdara",21,"DF",72],["Show",14,"MF",72],["Bruno Petković",9,"FW",74],["Dan Agyei",7,"FW",72],["Onurcan Piri",23,"GK",64],["Anfernee Dijksteel",2,"DF",71],["Berkan Kutlu",10,"MF",71],["Rigoberto Rivas",99,"FW",72],["Florian Ayé",97,"FW",71]]},{"k":"ibfk","n":"Başakşehir","s":"IBFK","lg":"TUR","c1":"#f26522","c2":"#1b2a4a","sh":"#1b2a4a","pt":"p","pl":[["Volkan Babacan",1,"GK",72],["Jerome Opoku",3,"DF",74],["Olivier Kemen",8,"MF",74],["Eldor Shomurodov",14,"FW",76],["Davie Selke",9,"FW",75],["Muhammed Şengezer",16,"GK",70],["Ousseynou Ba",27,"DF",73],["Abbosbek Fayzullaev",11,"MF",76],["Edin Višća",10,"MF",73],["Bertuğ Yıldırım",91,"FW",72]]},{"k":"riz","n":"Çaykur Rizespor","s":"RİZ","lg":"TUR","c1":"#00a650","c2":"#0055a4","sh":"#0055a4","pt":"h","pl":[["Yahia Fofana",75,"GK",72],["Modibo Sagnan",93,"DF",72],["Qazim Laçi",20,"MF",74],["Valentin Mihăilă",7,"MF",74],["Ali Sowe",9,"FW",73],["Zafer Görgen",30,"GK",64],["Attila Mocsi",4,"DF",71],["Taylan Antalyalı",14,"MF",71],["Ibrahim Olawoyin",10,"MF",72],["Adedire Mebude",11,"FW",71]]},{"k":"goz","n":"Göztepe","s":"GÖZ","lg":"TUR","c1":"#ffd200","c2":"#e30613","sh":"#e30613","pt":"s","pl":[["Arda Özçimen",1,"GK",69],["Allan Godói",3,"DF",73],["Rhaldney",5,"MF",73],["Juan",9,"FW",74],["Janderson",39,"FW",73],["Nevzat Üzel",21,"GK",62],["Malcom Bokele",26,"DF",72],["Alexis Antunes",8,"MF",74],["Sinclair Armstrong",22,"FW",70],["Efkan Bekiroğlu",10,"MF",71]]},{"k":"kas","n":"Kasımpaşa","s":"KAS","lg":"TUR","c1":"#003a70","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["Andreas Gianniotis",1,"GK",72],["Adem Arous",4,"DF",72],["Kerem Demirbay",26,"MF",74],["Adrian Benedyczak",9,"FW",73],["Jesurun Rak-Sakyi",17,"FW",72],["Ali Emre Yanar",25,"GK",63],["Cláudio Winck",2,"DF",71],["Haris Hajradinović",10,"MF",73],["Güven Yalçın",50,"FW",70],["Fousseni Diabaté",34,"MF",71]]}];
+const LG=[['TUR','Türkiye'],['ENG','İngiltere'],['ESP','İspanya'],['ITA','İtalya'],['GER','Almanya'],['FRA','Fransa']];
+const hash=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0};
+const lum=c=>{const n=parseInt(c.slice(1),16);return((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)/255};
+const cdist=(a,b)=>{const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);return Math.hypot((x>>16&255)-(y>>16&255),(x>>8&255)-(y>>8&255),(x&255)-(y&255))};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const SKINS=['#f1c9a5','#e3b088','#c68a5e','#9a6440','#6e4529','#4a2e1c'],HAIRC=['#16100a','#3b2414','#6b4423','#c9a25a','#a1471f','#16100a'];
+function mkStats(n,pos,o){
+  const h=hash(n),j=k=>(h>>k&7)-3;
+  if(pos==='GK')return{gk:o,spd:o-14,sht:45,pas:o-18,dri:45,def:55};
+  const b={FW:[3,4,-4,2,-25],MF:[-2,-3,4,2,-8],DF:[-2,-20,-5,-8,5]}[pos];
+  return{spd:o+b[0]+j(0),sht:o+b[1]+j(3),pas:o+b[2]+j(6),dri:o+b[3]+j(9),def:o+b[4]+j(12)};
+}
+const S=(p,k)=>p&&p.info&&p.info.st[k]!=null?p.info.st[k]:80;
+const sf=p=>1+(S(p,'spd')-80)*.008,gf=p=>1+(S(p,'gk')-80)*.008;
+const sname=n=>{const a=n.split(' ');return a.length>1&&n.length>13?a[a.length-1]:n};
+function avatar(pl,kit){
+  const[n,num]=pl,h=hash(n),sk=SKINS[h%6],hc=HAIRC[(h>>3)%6],hs=(h>>6)%6,beard=(h>>9)%4===0,tc=lum(kit.c1)>.55?'#111':'#fff';
+  const hair=[
+    `<path d="M30 36Q29 15 50 14Q71 15 70 36Q65 24 50 24Q35 24 30 36Z" fill="${hc}"/>`,
+    `<path d="M31 33Q32 18 50 17Q68 18 69 33Q60 27 50 27Q40 27 31 33Z" fill="${hc}" opacity=".8"/>`,
+    '',
+    `<path d="M30 36Q29 15 50 14Q71 15 70 36Q65 24 50 24Q35 24 30 36Z" fill="${hc}"/><circle cx="50" cy="12" r="7" fill="${hc}"/>`,
+    `<path d="M28 52Q25 14 50 13Q75 14 72 52Q70 30 50 25Q30 30 28 52Z" fill="${hc}"/>`,
+    ''][hs];
+  const st=kit.pt==='s'?`<path d="M38 69V100M62 69V100" stroke="${kit.c2}" stroke-width="7"/>`:kit.pt==='h'?`<path d="M50 68H86V100H50Z" fill="${kit.c2}"/>`:'';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="${kit.c1}" opacity=".22"/>`+
+  (hs===2?`<circle cx="50" cy="30" r="23" fill="${hc}"/>`:'')+
+  `<clipPath id="k${h}"><path d="M12 100Q14 70 50 67Q86 70 88 100Z"/></clipPath><g clip-path="url(#k${h})"><path d="M12 100Q14 70 50 67Q86 70 88 100Z" fill="${kit.c1}"/>${st}</g>`+
+  `<path d="M42 67L50 77L58 67Z" fill="${kit.c2}"/><text x="50" y="96" text-anchor="middle" font-size="15" font-weight="800" font-family="Barlow Condensed,sans-serif" fill="${tc}">${num}</text>`+
+  `<rect x="44" y="54" width="12" height="15" rx="4" fill="${sk}"/><circle cx="31" cy="42" r="4.5" fill="${sk}"/><circle cx="69" cy="42" r="4.5" fill="${sk}"/><ellipse cx="50" cy="40" rx="19" ry="21" fill="${sk}"/>`+
+  (beard?`<path d="M32 44Q34 63 50 63Q66 63 68 44Q64 57 50 57Q36 57 32 44Z" fill="${hc}"/>`:'')+
+  `<ellipse cx="43" cy="41" rx="4" ry="4.6" fill="#fff"/><ellipse cx="57" cy="41" rx="4" ry="4.6" fill="#fff"/><circle cx="43.6" cy="42" r="2.4" fill="#1b1b1b"/><circle cx="57.6" cy="42" r="2.4" fill="#1b1b1b"/>`+
+  `<path d="M38 34Q43 31.5 47 33.5M53 33.5Q57 31.5 62 34" stroke="${hc}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`+
+  `<circle cx="37" cy="49" r="3" fill="#f87171" opacity=".35"/><circle cx="63" cy="49" r="3" fill="#f87171" opacity=".35"/>`+
+  `<path d="M43 50Q50 56 57 50" stroke="#7a2e1f" stroke-width="2.2" fill="none" stroke-linecap="round"/>${hair}</svg>`;
+}
 const inp={x:0,z:0},keys={},joy={id:null,x:0,y:0};
 
 /* sahne */
@@ -217,18 +302,37 @@ const FORM=[['gk',-HL+1.3,0],['d',-15,-7],['d',-15,7],['f',-5,-6],['f',-5,6]];
 const players=[];
 function mkP(team,i){
   const[role,hx,hz]=FORM[i],s=team?-1:1,g=new THREE.Group();
-  const shirt=role==='gk'?(team?0x22d3ee:0xfacc15):(team?0x2f6df0:0xe23b3b);
+  const m={b:M(0xffffff),s:M(0xffffff),l:M(0xffffff),h:M(0xe0b48a),r:M(0x1f1408)};
   const parts=[],bd=new THREE.Group();g.add(bd);
-  const b=new THREE.Mesh(G.b,M(shirt));b.position.y=1.12;parts.push(b);
-  const sh=new THREE.Mesh(G.s,M(team?0xf8fafc:0x0f172a));sh.position.y=.6;parts.push(sh);
-  const h=new THREE.Mesh(G.h,M(SK[(i*3+team)%5]));h.position.y=1.86;parts.push(h);
-  const hr=new THREE.Mesh(G.hr,M(0x1f1408));hr.position.y=1.88;hr.rotation.z=-.35;parts.push(hr);
-  const hips=[-.15,.15].map(z=>{const hp=new THREE.Group();hp.position.set(0,.55,z);const l=new THREE.Mesh(G.l,M(shirt));l.position.y=-.27;l.castShadow=true;hp.add(l);bd.add(hp);return hp});
+  const b=new THREE.Mesh(G.b,m.b);b.position.y=1.12;parts.push(b);
+  const sh=new THREE.Mesh(G.s,m.s);sh.position.y=.6;parts.push(sh);
+  const h=new THREE.Mesh(G.h,m.h);h.position.y=1.86;parts.push(h);
+  const hr=new THREE.Mesh(G.hr,m.r);hr.position.y=1.88;hr.rotation.z=-.35;parts.push(hr);
+  const hips=[-.15,.15].map(z=>{const hp=new THREE.Group();hp.position.set(0,.55,z);const l=new THREE.Mesh(G.l,m.l);l.position.y=-.27;l.castShadow=true;hp.add(l);bd.add(hp);return hp});
   for(const p of parts){p.castShadow=true;bd.add(p)}
   scene.add(g);
-  return{team,role,hx:hx*s,hz,x:hx*s,z:hz,vx:0,vz:0,sp:0,dir:team?Math.PI:0,hold:0,g,bd,hips,runT:0,stunT:0,ph:Math.random()*6,kA:0};
+  return{team,role,hx:hx*s,hz,x:hx*s,z:hz,vx:0,vz:0,sp:0,dir:team?Math.PI:0,hold:0,g,bd,hips,hr,m,info:null,runT:0,stunT:0,ph:Math.random()*6,kA:0};
 }
 for(const t of[0,1])for(let i=0;i<5;i++)players.push(mkP(t,i));
+const texC={};
+function shirtTex(c1,c2,pt,num){
+  const key=[c1,c2,pt,num].join();if(texC[key])return texC[key];
+  const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+  g.fillStyle=c1;g.fillRect(0,0,256,128);g.fillStyle=c2;
+  if(pt==='s')for(let x=0;x<256;x+=32)g.fillRect(x+18,0,12,128);
+  else if(pt==='h'){g.fillRect(0,0,64,128);g.fillRect(128,0,64,128)}
+  g.fillRect(0,0,256,12);
+  g.font='800 50px "Barlow Condensed",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=7;g.strokeStyle=lum(c1)>.55?'#ffffff':'#000000';g.fillStyle=lum(c1)>.55?'#111111':'#ffffff';
+  for(const x of[64,192]){g.strokeText(num,x,72);g.fillText(num,x,72)}
+  return texC[key]=new THREE.CanvasTexture(c);
+}
+function dress(p,kit,gkc){
+  const pl=p.info.pl,h=hash(pl[0]),c1=p.role==='gk'?gkc:kit.c1,c2=p.role==='gk'?'#111111':kit.c2;
+  p.m.b.map=shirtTex(c1,c2,p.role==='gk'?'p':kit.pt,String(pl[1]));p.m.b.needsUpdate=true;
+  p.m.s.color.set(p.role==='gk'?'#111111':kit.sh);p.m.l.color.set(c1);
+  p.m.h.color.set(SKINS[h%6]);p.m.r.color.set(HAIRC[(h>>3)%6]);p.hr.visible=(h>>6)%6!==5;
+}
 const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.82,30),new THREE.MeshBasicMaterial({color:0xd9f540,side:THREE.DoubleSide}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.04;ring.visible=false;scene.add(ring);
 
@@ -257,9 +361,9 @@ function shootAt(p,tx,tz,pow,lift,curl){
   kick(p,dx,dz,pow,lift);ball.curl=curl||0;
 }
 function shootAI(p){
-  const s=p.team?-1:1,acc=p.team===1?[1.35,1.05,.85][diff]:1;
+  const s=p.team?-1:1,acc=(p.team===1?[1.35,1.05,.85][diff]:1)*cl(1.2-(S(p,'sht')-70)*.012,.7,1.5);
   const c=diff===2&&Math.random()<.4?rnd(-1,1):0;
-  shootAt(p,s*(HL+1),rnd(-GW/2,GW/2)*acc,rnd(20,27),rnd(2,7.5),c);
+  shootAt(p,s*(HL+1),rnd(-GW/2,GW/2)*acc,rnd(20,27)+(S(p,'sht')-80)*.15,rnd(2,7.5),c);
 }
 function through(p,ax,az){
   const s=p.team?-1:1;let best=null,bs=-1e9;
@@ -302,10 +406,10 @@ function hShoot(c,aim){
   const[ax,az]=aim||aimDir();let tx=ctl.x+ax*20,tz=ctl.z+az*20;
   if(ax>.15){
     const t=(HL-ctl.x)/ax,dist=HL-ctl.x;
-    tz=cl(ctl.z+az*t,-GW/2+.4,GW/2-.4)+rnd(-1,1)*dist/38;tx=HL+.5;
+    tz=cl(ctl.z+az*t,-GW/2+.4,GW/2-.4)+rnd(-1,1)*dist/38*cl(1+(80-S(ctl,'sht'))*.03,.5,2);tx=HL+.5;
   }
   let lift=2+c*6;if(c>.93)lift+=rnd(2,6);
-  shootAt(ctl,tx,tz,14+c*20,lift,curlNow(aim));
+  shootAt(ctl,tx,tz,(14+c*20)*(1+(S(ctl,'sht')-80)*.006),lift,curlNow(aim));
 }
 function sDown(){
   if(mode!=='match'||phase!=='run'||paused||!ctl)return;
@@ -375,10 +479,11 @@ function think(p,dt){
   const s=p.team?-1:1,o=ball.owner;
   let tx=p.x,tz=p.z,sp=AIS[diff];
   if(p.team===0&&mode==='match')sp=7.5;
+  sp*=sf(p);
   if(p===ctl){
     if(slideT>0){const v=13*Math.min(1,slideT/.25+.3);p.vx=Math.cos(p.dir)*v;p.vz=Math.sin(p.dir)*v;step(p,dt);p.sp=0;return}
     if(skillT>0){p.vx=skDir[0]*11;p.vz=skDir[1]*11;step(p,dt);p.sp=11;return}
-    let k=HS*(o===p?.9:1)*(stun>0?0:1)*(spr?1.35:1);if(chg>=0)k*=.4;
+    let k=HS*sf(p)*(o===p?.9:1)*(stun>0?0:1)*(spr?1.35:1);if(chg>=0)k*=.4;
     move(p,inp.x*k,inp.z*k,dt);return;
   }
   if(p.stunT>0){p.stunT-=dt;move(p,0,0,dt);return}
@@ -400,7 +505,7 @@ function think(p,dt){
     }
   }else if(p.role==='gk'){
     const x0=-s*(HL-1.1);
-    tx=x0+s*(Math.abs(ball.x-x0)<20?1.6:.6);tz=cl(ball.z*.5,-GW/2+.6,GW/2-.6);sp=GKS[diff];
+    tx=x0+s*(Math.abs(ball.x-x0)<20?1.6:.6);tz=cl(ball.z*.5,-GW/2+.6,GW/2-.6);sp=GKS[diff]*gf(p);
     if(!o&&ball.vx*s<-6){const t=(x0-ball.x)/ball.vx;if(t>0&&t<1.6)tz=cl(ball.z+ball.vz*t,-GW/2-.3,GW/2+.3)}
     if(!o&&Math.abs(ball.x-x0)<8&&Math.abs(ball.z)<8&&!(ball.last&&ball.last.team===p.team&&ball.lastT>0)){tx=ball.x;tz=ball.z}
   }else if(p.runT>0){
@@ -427,7 +532,7 @@ function poss(dt){
     const so=ball.owner;
     if(!so||so.team===1&&so.role!=='gk'){
       slideTry=true;
-      if(!so||Math.random()<[.85,.75,.6][diff]){
+      if(!so||Math.random()<[.85,.75,.6][diff]*(1+(S(ctl,'def')-75)*.015)){
         slideHit=true;if(so)so.stunT=.8;
         ball.owner=null;ball.vx=Math.cos(ctl.dir)*7;ball.vz=Math.sin(ctl.dir)*7;ball.vy=1;ball.curl=0;
         ball.last=ctl;ball.lastT=.25;ball.cool=.1;
@@ -446,14 +551,14 @@ function poss(dt){
     }
     if(!best)return;
     const spd=Math.hypot(ball.vx,ball.vz);
-    if(best.role==='gk'&&spd>16&&Math.random()>(best.team?SAVE[diff]:.7)){
+    if(best.role==='gk'&&spd>16&&Math.random()>cl((best.team?SAVE[diff]:.62)+(S(best,'gk')-80)*.012,.15,.95)){
       ball.vx*=-.35;ball.vz+=rnd(-7,7);ball.vy=rnd(1,4);ball.last=best;ball.lastT=.5;ball.cool=.2;return;
     }
     take(best);
   }else if(o.role!=='gk'&&ball.steal<=0){
     for(const p of players){
       if(p.team===o.team||p===ctl)continue;
-      if(d2(p,ball)<.95&&Math.random()<dt*(o===ctl?STEAL[diff]:1.9)){take(p);break}
+      if(d2(p,ball)<.95&&Math.random()<dt*(o===ctl?STEAL[diff]:1.9)*(1+(S(p,'def')-75)*.03)/(1+(S(o,'dri')-75)*.03)){take(p);break}
     }
   }
 }
@@ -487,10 +592,10 @@ function sc(){$('sc').textContent=score[0]+' - '+score[1]}
 function tm(){const s=Math.ceil(clock);$('tm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function pw(){const f=chg>=0&&curlNow(aim0)!==0;$('pwb').style.opacity=chg>=0?1:0;$('pw').style.width=Math.max(0,chg)*100+'%';$('pw').style.background=f?'#22d3ee':'';$('pwt').style.opacity=f?1:0}
 let banT=0;
-function banner(t,c){const b=$('ban');b.textContent=t;b.style.color=c;b.classList.add('on');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('on'),1700)}
+function banner(t,c,sub){const b=$('ban');b.innerHTML=esc(t)+(sub?'<small>'+esc(sub)+'</small>':'');b.style.color=c;b.classList.add('on');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('on'),1700)}
 function goal(t){
   ball.owner=null;chg=-1;pw();
-  if(mode==='match'){score[t]++;sc();banner('GOL!',t?'#7aa5ff':'#ff6b6b')}
+  if(mode==='match'){score[t]++;sc();const g=ball.last;banner('GOL!',lum(kits[t].c1)>.35?kits[t].c1:lum(kits[t].c2)>.35?kits[t].c2:'#ffffff',g&&g.info?(g.team===t?g.info.pl[0]:'Kendi kalesine'):'')}
   phase='goal';msgT=mode==='match'?2.4:1.6;kickTeam=1-t;
 }
 function kickoff(){
@@ -505,11 +610,11 @@ function kickoff(){
 }
 function over(){
   phase='over';chg=-1;pw();
-  $('e0').textContent=score[0];$('e1').textContent=score[1];
+  $('e0').textContent=TEAMS[selA].s+' '+score[0];$('e1').textContent=score[1]+' '+TEAMS[selB].s;
   $('eT').textContent=score[0]>score[1]?'Kazandın!':score[0]<score[1]?'Kaybettin':'Berabere';
   show('end');
 }
-function show(id){document.body.classList.toggle('playing',mode==='match'&&!id);for(const o of['menu','pause','end'])$(o).hidden=o!==id;const m=mode==='match'&&!id;$('hud').style.display=mode==='match'?'flex':'none';$('pz').style.display=m?'block':'none';$('ctrls').style.display=m?'block':'none'}
+function show(id){document.body.classList.toggle('playing',mode==='match'&&!id);for(const o of['menu','pause','end','pick','squad'])$(o).hidden=o!==id;const m=mode==='match'&&!id;$('who').style.display=m?'block':'none';$('hud').style.display=mode==='match'?'flex':'none';$('pz').style.display=m?'block':'none';$('ctrls').style.display=m?'block':'none'}
 function goLand(){
   if(!matchMedia('(pointer:coarse)').matches)return;
   try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
@@ -517,8 +622,56 @@ function goLand(){
     if(pr&&pr.then)pr.then(lk).catch(()=>{});else lk();
   }catch(e){}
 }
-function start(){goLand();mode='match';paused=false;stam=1;score=[0,0];clock=180;kickTeam=0;ctl=null;sc();tm();kickoff();show(null)}
-function toMenu(){mode='demo';paused=false;ctl=null;kickTeam=0;kickoff();show('menu')}
+let selA=0,selB=1,ordA=[0,1,2,3,4,5,6,7,8,9],ordB=[0,1,2,3,4,5,6,7,8,9],kits=[null,null],pickStep=0,lgSel='TUR',sqMode='pre',sqSel=-1;
+function kitOf(t,other){
+  const k={c1:t.c1,c2:t.c2,sh:t.sh,pt:t.pt};
+  if(other&&cdist(t.c1,other.c1)<140){return lum(t.c1)>.5||lum(other.c1)>.6?{c1:'#1e293b',c2:t.c1==='#ffffff'?t.c2:t.c1,sh:'#1e293b',pt:'p'}:{c1:'#ffffff',c2:t.c1,sh:'#ffffff',pt:'p'}}
+  return k;
+}
+function applyTeams(){
+  const A=TEAMS[selA],B=TEAMS[selB];kits=[kitOf(A),kitOf(B,A)];
+  const gkO=['#22c55e','#facc15','#a855f7','#22d3ee','#f97316','#ec4899'].sort((x,y)=>Math.min(cdist(y,kits[0].c1),cdist(y,kits[1].c1))-Math.min(cdist(x,kits[0].c1),cdist(x,kits[1].c1)));
+  for(let i=0;i<10;i++){
+    const p=players[i],t=i<5?A:B,o=i<5?ordA:ordB,pl=t.pl[o[i%5]];
+    p.info={pl,st:mkStats(pl[0],pl[2],pl[3])};dress(p,kits[p.team],gkO[p.team]);
+  }
+  for(const[id,t,k]of[['hA',A,kits[0]],['hB',B,kits[1]]]){const e=$(id);e.textContent=t.s;e.style.background=k.c1;e.style.color=lum(k.c1)>.55?'#111':'#fff'}
+  lastCtl=undefined;
+}
+function badge(t){return `<span class="bdg" style="background:linear-gradient(90deg,${t.c1} 0 50%,${t.c2} 50%);color:${lum(t.c1)>.55?'#111':'#fff'}">${esc(t.s)}</span>`}
+function openPick(step){
+  pickStep=step;$('pkT').textContent=step?'Rakibini seç':'Takımını seç';$('pkRnd').hidden=!step;
+  $('lgT').innerHTML=LG.map(([k,n])=>`<button data-l="${k}" class="${k===lgSel?'on':''}">${n}</button>`).join('');
+  $('tg').innerHTML=TEAMS.map((t,i)=>t.lg!==lgSel?'':`<button class="tm" data-t="${i}" ${step&&i===selA?'disabled':''}>${badge(t)}<span>${esc(t.n)}</span></button>`).join('');
+  show('pick');
+}
+function chooseTeam(i){
+  if(pickStep===0){if(selA!==i)ordA=[0,1,2,3,4,5,6,7,8,9];selA=i;if(selB===i)selB=(i+1)%TEAMS.length;openPick(1)}
+  else{selB=i;ordB=[0,1,2,3,4,5,6,7,8,9];openSquad('pre')}
+}
+const SLOT=['KL','DEF','DEF','FV','FV'];
+function pcard(j,slot){const t=TEAMS[selA],pl=t.pl[ordA[j]],k=kits[0]||t;
+  return `<button class="pc${sqSel===j?' sel':''}" data-j="${j}">${slot?`<span class="sl">${slot}</span>`:''}<span class="ov2">${pl[3]}</span>${avatar(pl,k)}<b>${esc(sname(pl[0]))}</b><i>${pl[1]} · ${{GK:'Kaleci',DF:'Defans',MF:'Orta saha',FW:'Forvet'}[pl[2]]}</i></button>`}
+function openSquad(m){
+  sqMode=m;sqSel=-1;kits[0]=kitOf(TEAMS[selA]);
+  $('sqT').textContent=TEAMS[selA].n;$('sqVs').innerHTML=badge(TEAMS[selA])+' <span>karşı</span> '+badge(TEAMS[selB])+' '+esc(TEAMS[selB].n);
+  $('sqGo').textContent=m==='pre'?'Maça başla':'Maça dön';$('sqBack').hidden=m!=='pre';
+  drawSquad();show('squad');
+}
+function drawSquad(){
+  $('sq1').innerHTML=[0,1,2,3,4].map(j=>pcard(j,SLOT[j])).join('');
+  $('sq2').innerHTML=[5,6,7,8,9].map(j=>pcard(j)).join('');
+}
+function tapCard(j){
+  if(sqSel<0){sqSel=j;drawSquad();return}
+  if(sqSel!==j){
+    const t=TEAMS[selA],a=t.pl[ordA[sqSel]][2]==='GK',b=t.pl[ordA[j]][2]==='GK';
+    if(a===b||(sqSel>4&&j>4)){const x=ordA[sqSel];ordA[sqSel]=ordA[j];ordA[j]=x}
+  }
+  sqSel=-1;drawSquad();
+}
+function start(){goLand();mode='match';paused=false;stam=1;applyTeams();score=[0,0];clock=180;kickTeam=0;ctl=null;sc();tm();kickoff();show(null)}
+function toMenu(){mode='demo';randTeams();paused=false;ctl=null;kickTeam=0;kickoff();show('menu')}
 
 let lastLab='',lastSt=-1;
 function labels(){
@@ -549,7 +702,10 @@ function update(dt){
   separate();updBall(dt);
   if(phase==='run')poss(dt);
 }
+let lastCtl;
+function randTeams(){selA=Math.floor(Math.random()*TEAMS.length);do selB=Math.floor(Math.random()*TEAMS.length);while(selB===selA);ordA=[0,1,2,3,4,5,6,7,8,9];ordB=ordA.slice();applyTeams()}
 function draw(dt){
+  if(ctl!==lastCtl){lastCtl=ctl;if(ctl&&ctl.info)$('who').textContent=ctl.info.pl[1]+' · '+ctl.info.pl[0]}
   for(const p of players){
     p.g.position.set(p.x,0,p.z);p.g.rotation.y=-p.dir;
     const r=Math.min(1,p.sp/5);p.ph+=dt*p.sp*1.7;
@@ -613,12 +769,20 @@ addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='match'&&phase!=='over'){paused=true;show('pause')}});
 
 $('dif').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;diff=+b.dataset.d;for(const x of $('dif').children)x.classList.toggle('on',x===b)});
-$('go').onclick=start;$('again').onclick=start;
+$('go').onclick=()=>openPick(0);$('again').onclick=start;
+$('lgT').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lgSel=b.dataset.l;openPick(pickStep)});
+$('tg').addEventListener('click',e=>{const b=e.target.closest('.tm');if(b&&!b.disabled)chooseTeam(+b.dataset.t)});
+$('pkRnd').onclick=()=>{let i;do i=Math.floor(Math.random()*TEAMS.length);while(i===selA);selB=i;ordB=[0,1,2,3,4,5,6,7,8,9];openSquad('pre')};
+$('pkBack').onclick=()=>pickStep?openPick(0):show('menu');
+$('sqBack').onclick=()=>openPick(1);
+for(const id of['sq1','sq2'])$(id).addEventListener('click',e=>{const b=e.target.closest('.pc');if(b)tapCard(+b.dataset.j)});
+$('sqGo').onclick=()=>{if(sqMode==='pre')start();else{applyTeams();paused=false;show(null)}};
+$('subs').onclick=()=>openSquad('in');
 $('menuB').onclick=toMenu;$('quit').onclick=toMenu;
 $('pz').onclick=()=>{paused=true;show('pause')};
 $('res').onclick=()=>{paused=false;show(null)};
 
-kickoff();
+randTeams();kickoff();
 let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000)||.016;last=t;update(dt);draw(dt);upCam(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
