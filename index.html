@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Futbol 3D</title>
+<title>kongo bongo congo</title>
 <meta name="claude:search" content="A 3D arcade football (soccer) game played five-a-side in a night stadium under floodlights. The player picks one of thirty club sides with real squad names, sets a starting five from ten players shown as cartoon avatars, and plays against a computer team, running with an on-screen joystick and using shoot and pass buttons, or the keyboard. Matches last three minutes, with through passes, sprinting, slide tackles, skill moves and curled shots, plus a scoreboard, goal celebrations and three difficulty levels.">
 <link rel="icon" type="image/png" href="img/icon-32.png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Futbol 3D">
+<meta name="apple-mobile-web-app-title" content="kongo bongo">
 <meta name="theme-color" content="#081426">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;600&family=Inter:wght@300;800&display=swap" rel="stylesheet">
@@ -116,7 +116,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div id="rotov"><div><svg viewBox="0 0 24 24" fill="none" stroke="#d9f540" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="18.5" r=".8" fill="#d9f540"/></svg><b>Telefonu yan çevir</b><p>Maç yatay oynanıyor. Çevirince oyun kaldığı yerden devam eder.</p></div></div>
 <div id="menu" class="ov">
   <div class="card">
-    <h1>Futbol 3D</h1>
+    <h1>kongo bongo congo</h1>
     <p class="sub">30 takım · 5'e 5 arcade maç · 3 dakika</p>
     <div class="seg" id="dif"><button data-d="0">Kolay</button><button data-d="1" class="on">Normal</button><button data-d="2">Zor</button></div>
     <button class="btn pri" id="go">Bilgisayara karşı oyna</button>
@@ -964,7 +964,7 @@ function hostRoom(){
     pr.on('open',()=>{
       NET.code=code;NET.url=location.origin+location.pathname+'?oda='+code;
       $('onMain').hidden=true;$('onRoom').hidden=false;$('onShow').textContent=code;
-      $('onWa').href='https://wa.me/?text='+encodeURIComponent('Futbol 3D maçına gel! Oda kodu: '+code+' '+NET.url);
+      $('onWa').href='https://wa.me/?text='+encodeURIComponent('kongo bongo congo maçına gel! Oda kodu: '+code+' '+NET.url);
       onSt('Arkadaşın bekleniyor…');
     });
     pr.on('connection',c=>{if(NET.conn){c.close();return}NET.host=true;bindConn(c)});
