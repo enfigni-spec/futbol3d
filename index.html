@@ -101,7 +101,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <p class="sub">30 takım · 5'e 5 arcade maç · 3 dakika</p>
     <div class="seg" id="dif"><button data-d="0">Kolay</button><button data-d="1" class="on">Normal</button><button data-d="2">Zor</button></div>
     <button class="btn pri" id="go">Bilgisayara karşı oyna</button>
-    <button class="btn" disabled>Arkadaşlarla online <small>yakında</small></button>
+    <button class="btn" id="onl">Arkadaşınla online</button>
+    <p class="keys" id="mMsg" style="color:var(--acc)"></p>
     <p class="keys">Top sendeyken: ŞUT'a basılı tut, güç dolsun; basılıyken joystick'i yana çekersen falso. PAS, ARA PAS, ÇALIM. Top sende değilken: KAY ile kayarak müdahale, DEĞİŞ ile oyuncu değiştir. DEPAR'a basılı tut, hızlan. Klavyede: WASD, Boşluk şut/kay, E pas, Q ara pas, F çalım, Shift depar.</p>
   </div>
 </div>
@@ -167,6 +168,32 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <button class="btn" id="edReset">Varsayılana dön</button>
   </div>
 </div>
+<style>
+.join{display:flex;gap:8px;margin-top:6px}
+.join input{flex:1;min-width:0;height:54px;border:2px solid #24395c;border-radius:12px;background:#0f1d33;color:var(--ink);font:800 28px "Barlow Condensed",sans-serif;text-align:center;text-transform:uppercase}
+.join input:focus{outline:3px solid var(--acc)}
+.join .btn{width:auto;padding:0 22px;margin:0}
+.code{font:800 64px/1 "Barlow Condensed",sans-serif;color:var(--acc);margin:4px 0 8px}
+a.btn{display:grid;place-items:center;text-decoration:none}
+.st{min-height:22px;margin:12px 0 0;color:#a9b8cc}
+</style>
+<div id="online" class="ov" hidden>
+  <div class="card">
+    <div class="row"><button class="back" id="onBack" aria-label="Geri">‹</button><h2>Arkadaşınla oyna</h2></div>
+    <div id="onMain">
+      <button class="btn pri" id="onHost">Oda kur</button>
+      <p class="sub" style="margin:16px 0 0">ya da arkadaşının oda kodunu gir</p>
+      <div class="join"><input id="onCode" maxlength="4" placeholder="KOD" autocomplete="off" aria-label="Oda kodu"><button class="btn" id="onJoin">Katıl</button></div>
+    </div>
+    <div id="onRoom" hidden>
+      <p class="sub" style="margin:8px 0 0">Oda kodun</p>
+      <div class="code" id="onShow">----</div>
+      <button class="btn" id="onCopy">Linki kopyala</button>
+      <a class="btn" id="onWa" target="_blank" rel="noopener">WhatsApp'tan gönder</a>
+    </div>
+    <p class="st" id="onSt"></p>
+  </div>
+</div>
 <div id="pause" class="ov" hidden>
   <div class="card">
     <h2>Duraklatıldı</h2>
@@ -192,8 +219,20 @@ const $=i=>document.getElementById(i);
 const cl=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a);
 const ang=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
 const AIS=[6.4,7.5,8.3],HS=8.7,STEAL=[1.0,1.9,2.9],GKS=[6.6,7.9,9.3],SAVE=[.4,.57,.72];
+const dev={x:0,z:0,spr:false},keys={},joy={id:null,x:0,y:0};let inp=dev;
 let diff=1,mode='demo',phase='run',paused=false,clock=180,score=[0,0],kickTeam=0,msgT=0,lock=0,ctl=null,chg=-1,stun=0;
 let stam=1,spr=false,sprBtn=false,slideT=0,slideHit=false,slideTry=false,skillT=0,skillCd=0,aim0=[1,0],skDir=[1,0];
+let HUM=[],LOC=0,hum=0,hsg=1;
+const NET={on:false,host:false,guest:false,peer:null,conn:null,code:'',mine:null,theirs:null,ctl1:-1,ui:[0,1,-1,0]};
+const mkCtx=i=>({ctl:null,chg:-1,aim0:[1,0],stun:0,slideT:0,slideHit:false,slideTry:false,skillT:0,skillCd:0,stam:1,spr:false,sprBtn:false,lock:0,skDir:[1,0],inp:i||{x:0,z:0}});
+const CTX=[mkCtx(dev),mkCtx()];
+function keep(){Object.assign(CTX[hum],{ctl,chg,aim0,stun,slideT,slideHit,slideTry,skillT,skillCd,stam,spr,sprBtn,lock,skDir,inp})}
+function load(i){hum=i;hsg=i?-1:1;({ctl,chg,aim0,stun,slideT,slideHit,slideTry,skillT,skillCd,stam,spr,sprBtn,lock,skDir,inp}=CTX[i])}
+function use(i){if(i===hum)return;keep();load(i)}
+function resetCtx(){CTX[0]=mkCtx(dev);CTX[1]=mkCtx();load(0)}
+const getCtl=t=>t===hum?ctl:CTX[t].ctl;
+function setCtl(t,p){if(t===hum)ctl=p;else CTX[t].ctl=p}
+const hIdx=p=>{if(!p)return-1;for(const i of HUM)if(getCtl(i)===p)return i;return-1};
 const CURL=14;
 const TEAMS=[{"k":"ars","n":"Arsenal","s":"ARS","lg":"ENG","c1":"#db0007","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["David Raya",1,"GK",87],["William Saliba",2,"DF",88],["Declan Rice",41,"MF",88],["Bukayo Saka",7,"FW",89],["Viktor Gyökeres",14,"FW",86],["Kepa",13,"GK",79],["Gabriel",6,"DF",87],["Martin Ødegaard",8,"MF",87],["Eberechi Eze",10,"MF",85],["Noni Madueke",20,"FW",81]]},{"k":"che","n":"Chelsea","s":"CHE","lg":"ENG","c1":"#034694","c2":"#ffffff","sh":"#034694","pt":"p","pl":[["Emiliano Martínez",1,"GK",85],["Levi Colwill",6,"DF",82],["Moisés Caicedo",25,"MF",88],["Cole Palmer",10,"MF",88],["João Pedro",9,"FW",83],["Mike Penders",39,"GK",72],["Reece James",24,"DF",84],["Morgan Rogers",17,"MF",82],["Estêvão",41,"FW",83],["Pedro Neto",7,"FW",82]]},{"k":"mci","n":"Manchester City","s":"MCI","lg":"ENG","c1":"#6cabdd","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["Gianluigi Donnarumma",1,"GK",89],["Rúben Dias",3,"DF",87],["Phil Foden",47,"MF",86],["Erling Haaland",9,"FW",91],["Jérémy Doku",11,"FW",84],["Gerónimo Rulli",28,"GK",80],["Marc Guéhi",6,"DF",84],["Rayan Cherki",10,"MF",84],["Antoine Semenyo",42,"MF",83],["Joško Gvardiol",24,"DF",85]]},{"k":"liv","n":"Liverpool","s":"LIV","lg":"ENG","c1":"#c8102e","c2":"#f6eb61","sh":"#c8102e","pt":"p","pl":[["Alisson",1,"GK",88],["Virgil van Dijk",4,"DF",88],["Florian Wirtz",7,"MF",88],["Alexander Isak",9,"FW",88],["Hugo Ekitike",22,"FW",84],["Giorgi Mamardashvili",25,"GK",81],["Jeremie Frimpong",30,"DF",83],["Dominik Szoboszlai",8,"MF",85],["Alexis Mac Allister",10,"MF",86],["Cody Gakpo",18,"FW",84]]},{"k":"mun","n":"Manchester United","s":"MUN","lg":"ENG","c1":"#da291c","c2":"#fbe122","sh":"#ffffff","pt":"p","pl":[["Senne Lammens",1,"GK",78],["Matthijs de Ligt",4,"DF",81],["Bruno Fernandes",8,"MF",86],["Matheus Cunha",10,"FW",83],["Bryan Mbeumo",19,"FW",84],["Karl Darlow",12,"GK",70],["Leny Yoro",15,"DF",80],["Kobbie Mainoo",37,"MF",80],["Benjamin Šeško",30,"FW",82],["Amad Diallo",16,"FW",81]]},{"k":"rma","n":"Real Madrid","s":"RMA","lg":"ESP","c1":"#ffffff","c2":"#febe10","sh":"#ffffff","pt":"p","pl":[["Thibaut Courtois",1,"GK",89],["Dean Huijsen",4,"DF",84],["Jude Bellingham",5,"MF",89],["Kylian Mbappé",10,"FW",91],["Vinícius Júnior",7,"FW",89],["Andriy Lunin",13,"GK",78],["Antonio Rüdiger",22,"DF",84],["Federico Valverde",8,"MF",88],["Arda Güler",15,"MF",84],["Rodrygo",11,"FW",84]]},{"k":"bar","n":"Barcelona","s":"BAR","lg":"ESP","c1":"#a50044","c2":"#004d98","sh":"#004d98","pt":"s","pl":[["Joan Garcia",13,"GK",84],["Pau Cubarsí",5,"DF",84],["Pedri",8,"MF",89],["Lamine Yamal",10,"FW",91],["Raphinha",11,"FW",88],["Wojciech Szczęsny",25,"GK",80],["Jules Koundé",23,"DF",85],["Frenkie de Jong",21,"MF",85],["Dani Olmo",20,"MF",84],["Fermín López",16,"MF",83]]},{"k":"atm","n":"Atlético Madrid","s":"ATM","lg":"ESP","c1":"#cb3524","c2":"#ffffff","sh":"#1c2c5b","pt":"s","pl":[["Jan Oblak",13,"GK",86],["Cristian Romero",21,"DF",85],["Pablo Barrios",8,"MF",83],["Julián Álvarez",19,"FW",88],["Ademola Lookman",11,"FW",84],["Juan Musso",1,"GK",76],["Dávid Hancko",17,"DF",82],["Álex Baena",10,"MF",84],["Alexander Sørloth",9,"FW",82],["Giuliano Simeone",20,"MF",80]]},{"k":"bet","n":"Real Betis","s":"BET","lg":"ESP","c1":"#00954c","c2":"#ffffff","sh":"#ffffff","pt":"s","pl":[["Álvaro Valles",1,"GK",77],["Natan",4,"DF",77],["Isco",22,"MF",83],["Antony",7,"FW",81],["Cucho Hernández",9,"FW",79],["Héctor Bellerín",2,"DF",76],["Giovanni Lo Celso",20,"MF",80],["Pablo Fornals",8,"MF",79],["Abde Ezzalzouli",10,"FW",80],["Dani Ceballos",25,"MF",79]]},{"k":"sev","n":"Sevilla","s":"SEV","lg":"ESP","c1":"#ffffff","c2":"#d81e05","sh":"#ffffff","pt":"p","pl":[["Odysseas Vlachodimos",1,"GK",76],["Marcão",23,"DF",76],["Lucien Agoumé",6,"MF",77],["Rubén Vargas",11,"FW",78],["Isaac Romero",16,"FW",76],["Fran González",13,"GK",68],["Kike Salas",4,"DF",74],["Peque Fernández",10,"MF",75],["Chidera Ejuke",21,"FW",77],["Gabriel Suazo",17,"DF",75]]},{"k":"juv","n":"Juventus","s":"JUV","lg":"ITA","c1":"#ffffff","c2":"#111111","sh":"#111111","pt":"s","pl":[["Guglielmo Vicario",25,"GK",84],["Bremer",3,"DF",85],["Manuel Locatelli",5,"MF",82],["Kenan Yıldız",10,"FW",86],["Nick Woltemade",27,"FW",82],["Kamil Grabara",1,"GK",80],["Pierre Kalulu",15,"DF",80],["Khéphren Thuram",19,"MF",82],["Francisco Conceição",7,"FW",82],["Edon Zhegrova",11,"FW",82]]},{"k":"int","n":"Inter","s":"INT","lg":"ITA","c1":"#0068a8","c2":"#111111","sh":"#111111","pt":"s","pl":[["Josep Martínez",1,"GK",80],["Alessandro Bastoni",95,"DF",86],["Nicolò Barella",23,"MF",86],["Lautaro Martínez",10,"FW",88],["Marcus Thuram",9,"FW",85],["Ivan Provedel",49,"GK",79],["Manuel Akanji",25,"DF",84],["Hakan Çalhanoğlu",20,"MF",85],["Federico Dimarco",32,"DF",84],["Pio Esposito",94,"FW",79]]},{"k":"mil","n":"Milan","s":"MIL","lg":"ITA","c1":"#fb090b","c2":"#111111","sh":"#ffffff","pt":"s","pl":[["Mike Maignan",16,"GK",87],["Strahinja Pavlović",31,"DF",82],["Luka Modrić",14,"MF",84],["Christian Pulisic",11,"MF",85],["Gonçalo Ramos",9,"FW",82],["Pietro Terracciano",1,"GK",72],["Matteo Gabbia",46,"DF",79],["Adrien Rabiot",12,"MF",83],["Alexis Saelemaekers",56,"MF",81],["Ardon Jashari",30,"MF",80]]},{"k":"nap","n":"Napoli","s":"NAP","lg":"ITA","c1":"#12a0d7","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["Vanja Milinković-Savić",32,"GK",81],["Alessandro Buongiorno",4,"DF",83],["Scott McTominay",8,"MF",86],["Kevin De Bruyne",11,"MF",85],["Rasmus Højlund",19,"FW",83],["Alex Meret",1,"GK",80],["Giovanni Di Lorenzo",22,"DF",82],["Stanislav Lobotka",68,"MF",84],["David Neres",7,"FW",81],["Noa Lang",70,"FW",80]]},{"k":"rom","n":"Roma","s":"ROM","lg":"ITA","c1":"#8e1f2f","c2":"#f0bc42","sh":"#ffffff","pt":"p","pl":[["Mile Svilar",99,"GK",86],["Evan Ndicka",5,"DF",82],["Manu Koné",17,"MF",83],["Paulo Dybala",21,"FW",82],["Matías Soulé",18,"FW",82],["Pierluigi Gollini",95,"GK",74],["Gianluca Mancini",23,"DF",81],["Lorenzo Pellegrini",7,"MF",80],["Donyell Malen",14,"FW",81],["Bryan Cristante",4,"MF",79]]},{"k":"bay","n":"Bayern Münih","s":"BAY","lg":"GER","c1":"#dc052d","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["Manuel Neuer",1,"GK",85],["Dayot Upamecano",2,"DF",85],["Joshua Kimmich",6,"MF",87],["Harry Kane",9,"FW",90],["Michael Olise",17,"FW",89],["Jonas Urbig",40,"GK",78],["Jonathan Tah",4,"DF",85],["Jamal Musiala",10,"MF",88],["Luis Díaz",14,"FW",86],["Alphonso Davies",19,"DF",83]]},{"k":"bvb","n":"Borussia Dortmund","s":"BVB","lg":"GER","c1":"#fde100","c2":"#111111","sh":"#111111","pt":"p","pl":[["Gregor Kobel",1,"GK",86],["Nico Schlotterbeck",4,"DF",85],["Jobe Bellingham",7,"MF",81],["Serhou Guirassy",9,"FW",85],["Maximilian Beier",14,"FW",82],["Alexander Meyer",33,"GK",70],["Waldemar Anton",3,"DF",80],["Marcel Sabitzer",20,"MF",80],["Felix Nmecha",8,"MF",81],["Ethan Nwaneri",18,"MF",81]]},{"k":"rbl","n":"RB Leipzig","s":"RBL","lg":"GER","c1":"#ffffff","c2":"#dd0741","sh":"#ffffff","pt":"p","pl":[["Maarten Vandevoordt",26,"GK",79],["Willi Orbán",4,"DF",81],["Christoph Baumgartner",14,"MF",81],["Antonio Nusa",7,"FW",82],["Johan Bakayoko",11,"FW",80],["Ørjan Nyland",1,"GK",74],["Castello Lukeba",23,"DF",81],["David Raum",22,"DF",80],["Conrad Harder",9,"FW",78],["Assan Ouédraogo",8,"MF",79]]},{"k":"b04","n":"Bayer Leverkusen","s":"B04","lg":"GER","c1":"#e32221","c2":"#111111","sh":"#111111","pt":"p","pl":[["Mark Flekken",1,"GK",82],["Edmond Tapsoba",12,"DF",82],["Aleix García",24,"MF",83],["Patrik Schick",14,"FW",82],["Malik Tillman",10,"FW",82],["Janis Blaswich",28,"GK",74],["Jarell Quansah",4,"DF",80],["Robert Andrich",8,"MF",80],["Martin Terrier",11,"FW",79],["Jonas Hofmann",7,"MF",78]]},{"k":"tsg","n":"Hoffenheim","s":"TSG","lg":"GER","c1":"#1961b5","c2":"#ffffff","sh":"#1961b5","pt":"p","pl":[["Oliver Baumann",1,"GK",80],["Ozan Kabak",5,"DF",78],["Wouter Burger",18,"MF",77],["Andrej Kramarić",27,"FW",80],["Fisnik Asllani",11,"FW",77],["Luca Philipp",37,"GK",68],["Robin Hranáč",2,"DF",76],["Leon Avdullahu",7,"MF",76],["Adam Hložek",10,"FW",77],["Tim Lemperle",19,"FW",75]]},{"k":"psg","n":"Paris Saint-Germain","s":"PSG","lg":"FRA","c1":"#004170","c2":"#da291c","sh":"#004170","pt":"p","pl":[["Lucas Chevalier",30,"GK",84],["Marquinhos",5,"DF",85],["Vitinha",17,"MF",89],["Ousmane Dembélé",10,"FW",90],["Khvicha Kvaratskhelia",7,"FW",88],["Matvey Safonov",39,"GK",80],["Achraf Hakimi",2,"DF",87],["João Neves",87,"MF",86],["Désiré Doué",14,"FW",85],["Nuno Mendes",25,"DF",86]]},{"k":"gs","n":"Galatasaray","s":"GS","lg":"TUR","c1":"#fdb912","c2":"#a90432","sh":"#a90432","pt":"h","pl":[["Uğurcan Çakır",1,"GK",80],["Davinson Sánchez",6,"DF",80],["Lucas Torreira",34,"MF",80],["Victor Osimhen",45,"FW",87],["Rafael Leão",27,"FW",85],["Günay Güvenç",19,"GK",72],["Abdülkerim Bardakcı",42,"DF",78],["İlkay Gündoğan",20,"MF",82],["Leroy Sané",10,"FW",83],["Barış Alper Yılmaz",53,"FW",80]]},{"k":"fb","n":"Fenerbahçe","s":"FB","lg":"TUR","c1":"#002d72","c2":"#ffed00","sh":"#ffffff","pt":"s","pl":[["Ederson",31,"GK",84],["Milan Škriniar",37,"DF",82],["N'Golo Kanté",91,"MF",83],["Mason Greenwood",11,"FW",84],["Kerem Aktürkoğlu",7,"FW",81],["Mert Günok",34,"GK",76],["Nathan Aké",15,"DF",80],["Mattéo Guendouzi",6,"MF",81],["Marco Asensio",10,"MF",82],["Romelu Lukaku",9,"FW",80]]},{"k":"bjk","n":"Beşiktaş","s":"BJK","lg":"TUR","c1":"#ffffff","c2":"#111111","sh":"#111111","pt":"s","pl":[["Alexander Nübel",1,"GK",80],["Emmanuel Agbadou",12,"DF",78],["Orkun Kökçü",10,"MF",83],["Dušan Vlahović",28,"FW",83],["Leandro Trossard",19,"MF",82],["Doğan Alemdar",80,"GK",72],["Tiago Djaló",35,"DF",77],["Wilfred Ndidi",4,"MF",79],["Milot Rashica",7,"FW",76],["Semih Kılıçsoy",90,"FW",76]]},{"k":"ts","n":"Trabzonspor","s":"TS","lg":"TUR","c1":"#8b1538","c2":"#3fa9f5","sh":"#ffffff","pt":"h","pl":[["André Onana",24,"GK",80],["Stefan Savić",15,"DF",79],["Fabinho",6,"MF",79],["Mohamed Salah",10,"FW",85],["Paul Onuachu",30,"FW",79],["Ahmet Doğan Yıldırım",1,"GK",66],["Chibuike Nwaiwu",27,"DF",76],["Ruslan Malinovskyi",17,"MF",78],["Ernest Muçi",7,"MF",76],["Okay Yokuşlu",5,"MF",74]]},{"k":"koc","n":"Kocaelispor","s":"KOC","lg":"TUR","c1":"#00843d","c2":"#111111","sh":"#111111","pt":"s","pl":[["Aleksandar Jovanović",1,"GK",72],["Massadio Haïdara",21,"DF",72],["Show",14,"MF",72],["Bruno Petković",9,"FW",74],["Dan Agyei",7,"FW",72],["Onurcan Piri",23,"GK",64],["Anfernee Dijksteel",2,"DF",71],["Berkan Kutlu",10,"MF",71],["Rigoberto Rivas",99,"FW",72],["Florian Ayé",97,"FW",71]]},{"k":"ibfk","n":"Başakşehir","s":"IBFK","lg":"TUR","c1":"#f26522","c2":"#1b2a4a","sh":"#1b2a4a","pt":"p","pl":[["Volkan Babacan",1,"GK",72],["Jerome Opoku",3,"DF",74],["Olivier Kemen",8,"MF",74],["Eldor Shomurodov",14,"FW",76],["Davie Selke",9,"FW",75],["Muhammed Şengezer",16,"GK",70],["Ousseynou Ba",27,"DF",73],["Abbosbek Fayzullaev",11,"MF",76],["Edin Višća",10,"MF",73],["Bertuğ Yıldırım",91,"FW",72]]},{"k":"riz","n":"Çaykur Rizespor","s":"RİZ","lg":"TUR","c1":"#00a650","c2":"#0055a4","sh":"#0055a4","pt":"h","pl":[["Yahia Fofana",75,"GK",72],["Modibo Sagnan",93,"DF",72],["Qazim Laçi",20,"MF",74],["Valentin Mihăilă",7,"MF",74],["Ali Sowe",9,"FW",73],["Zafer Görgen",30,"GK",64],["Attila Mocsi",4,"DF",71],["Taylan Antalyalı",14,"MF",71],["Ibrahim Olawoyin",10,"MF",72],["Adedire Mebude",11,"FW",71]]},{"k":"goz","n":"Göztepe","s":"GÖZ","lg":"TUR","c1":"#ffd200","c2":"#e30613","sh":"#e30613","pt":"s","pl":[["Arda Özçimen",1,"GK",69],["Allan Godói",3,"DF",73],["Rhaldney",5,"MF",73],["Juan",9,"FW",74],["Janderson",39,"FW",73],["Nevzat Üzel",21,"GK",62],["Malcom Bokele",26,"DF",72],["Alexis Antunes",8,"MF",74],["Sinclair Armstrong",22,"FW",70],["Efkan Bekiroğlu",10,"MF",71]]},{"k":"kas","n":"Kasımpaşa","s":"KAS","lg":"TUR","c1":"#003a70","c2":"#ffffff","sh":"#ffffff","pt":"p","pl":[["Andreas Gianniotis",1,"GK",72],["Adem Arous",4,"DF",72],["Kerem Demirbay",26,"MF",74],["Adrian Benedyczak",9,"FW",73],["Jesurun Rak-Sakyi",17,"FW",72],["Ali Emre Yanar",25,"GK",63],["Cláudio Winck",2,"DF",71],["Haris Hajradinović",10,"MF",73],["Güven Yalçın",50,"FW",70],["Fousseni Diabaté",34,"MF",71]]}];
 const LG=[['TUR','Türkiye'],['ENG','İngiltere'],['ESP','İspanya'],['ITA','İtalya'],['GER','Almanya'],['FRA','Fransa']];
@@ -241,7 +280,7 @@ function avatar(pl,kit,t){
   `<rect x="-7" y="118" width="14" height="16" rx="4" fill="${sk}"/>${back}<circle cx="-34" cy="96" r="7" fill="${sk}"/><circle cx="34" cy="96" r="7" fill="${sk}"/><ellipse cx="0" cy="90" rx="34" ry="37" fill="${sk}"/>`+
   `${front}${band}${beard}${eyeL}${eyeR}${brows}<circle cx="-22" cy="104" r="5" fill="#f87171" opacity=".35"/><circle cx="22" cy="104" r="5" fill="#f87171" opacity=".35"/>${mouth}</svg>`;
 }
-const inp={x:0,z:0},keys={},joy={id:null,x:0,y:0};
+
 
 /* sahne */
 const ren=new THREE.WebGLRenderer({antialias:true});
@@ -305,7 +344,48 @@ function stand(w,x,z,ry){
   const p=new THREE.Mesh(new THREE.PlaneGeometry(w,16),new THREE.MeshLambertMaterial({map:t}));
   p.rotation.x=-.62;p.position.y=6.8;g.add(p);scene.add(g);
 }
-stand(L+20,0,-(HW+8),0);stand(W+14,HL+8,0,-Math.PI/2);stand(W+14,-(HL+8),0,Math.PI/2);
+const ROWS=8,stepM=M(0x1b2740),stepM2=M(0x22314f);
+for(let r=0;r<ROWS;r++){
+  const y=.5+r*1.05,d=3+r*1.6,m=r%2?stepM:stepM2;
+  for(const zs of[-1,1])add(new THREE.Mesh(new THREE.BoxGeometry(L+20,1,1.6),m),0,y-.5,zs*(HW+d));
+  for(const sx of[-1,1])add(new THREE.Mesh(new THREE.BoxGeometry(1.6,1,W+10),m),sx*(HL+d),y-.5,0);
+}
+const fans=[];
+for(let r=0;r<ROWS;r++){const y=.5+r*1.05,d=3+r*1.6;
+  for(const zs of[-1,1])for(let u=-(HL+9);u<=HL+9;u+=.95)if(Math.random()<.9)fans.push({x:u+rnd(-.15,.15),y,z:zs*(HW+d),side:u<0?0:u>0?1:2,far:1,zs});
+  for(const sx of[-1,1])for(let u=-(HW+4);u<=HW+4;u+=.95)if(Math.random()<.9)fans.push({x:sx*(HL+d),y,z:u+rnd(-.15,.15),side:sx<0?0:1,far:0});
+}
+const NF=fans.length;
+const fanB=new THREE.InstancedMesh(new THREE.BoxGeometry(.52,.72,.42),new THREE.MeshLambertMaterial({color:0xffffff}),NF);
+const fanH=new THREE.InstancedMesh(new THREE.SphereGeometry(.2,8,6),new THREE.MeshLambertMaterial({color:0xffffff}),NF);
+const fanA=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,.5,.14),new THREE.MeshLambertMaterial({color:0xffffff}),NF);
+scene.add(fanB,fanH,fanA);
+const dum=new THREE.Object3D(),fcol=new THREE.Color();
+fans.forEach((f,i)=>{f.ph=Math.random()*6.28;f.sp=rnd(3,6);f.up=Math.random()<.35;fcol.set(SKINS[Math.floor(Math.random()*6)]);fanH.setColorAt(i,fcol)});
+let cheer=[0,0],fanT=0,fanAcc=0;
+function fanColors(){
+  const ka=kits[0]||{c1:'#e23b3b',c2:'#ffffff'},kb=kits[1]||{c1:'#2f6df0',c2:'#ffffff'};
+  fans.forEach((f,i)=>{
+    const tm=f.side===2?(Math.random()<.5?0:1):f.side===0?(Math.random()<.85?0:1):(Math.random()<.85?1:0);
+    f.team=tm;const k=tm?kb:ka;const r=Math.random();
+    fcol.set(r<.6?k.c1:r<.85?k.c2:['#475569','#94a3b8','#1e293b'][i%3]);fanB.setColorAt(i,fcol);fanA.setColorAt(i,fcol);
+  });
+  fanB.instanceColor.needsUpdate=fanA.instanceColor.needsUpdate=fanH.instanceColor.needsUpdate=true;
+}
+function fanAnim(dt){
+  fanAcc+=dt;if(fanAcc<.033)return;dt=fanAcc;fanAcc=0;
+  fanT+=dt;cheer[0]=Math.max(0,cheer[0]-dt);cheer[1]=Math.max(0,cheer[1]-dt);
+  for(let i=0;i<NF;i++){
+    const f=fans[i];if(f.zs&&(NET.guest?f.zs<0:f.zs>0))continue;const c=cheer[f.team]>0;
+    const j=c?Math.abs(Math.sin(fanT*f.sp*1.6+f.ph))*.55:Math.max(0,Math.sin(fanT*f.sp*.35+f.ph))*.06;
+    const y=f.y+.36+j;
+    dum.position.set(f.x,y,f.z);dum.rotation.set(0,0,0);dum.updateMatrix();fanB.setMatrixAt(i,dum.matrix);
+    dum.position.set(f.x,y+.58,f.z);dum.updateMatrix();fanH.setMatrixAt(i,dum.matrix);
+    const arm=c||f.up&&Math.sin(fanT*.7+f.ph)>.6;
+    dum.position.set(f.x+(f.far?.3:0),y+(arm?.6:.05),f.z+(f.far?0:.3));dum.updateMatrix();fanA.setMatrixAt(i,dum.matrix);
+  }
+  fanB.instanceMatrix.needsUpdate=fanH.instanceMatrix.needsUpdate=fanA.instanceMatrix.needsUpdate=true;
+}
 
 /* ışık direkleri */
 for(const sx of[-1,1])for(const sz of[-1,1]){
@@ -376,7 +456,7 @@ const ball={x:0,y:BR,z:0,vx:0,vy:0,vz:0,owner:null,cool:0,last:null,lastT:0,stea
 
 /* oyun mantığı */
 const d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-function take(p){ball.owner=p;p.hold=0;ball.vy=0;ball.curl=0;ball.steal=.5;if(mode==='match'&&p.team===0&&p.role!=='gk')ctl=p}
+function take(p){ball.owner=p;p.hold=0;ball.vy=0;ball.curl=0;ball.steal=.5;if(mode==='match'&&HUM.includes(p.team)&&p.role!=='gk')setCtl(p.team,p)}
 function kick(p,dx,dz,pow,lift){
   const m=Math.hypot(dx,dz)||1;ball.owner=null;
   ball.vx=dx/m*pow;ball.vz=dz/m*pow;ball.vy=lift;ball.curl=0;
@@ -431,9 +511,9 @@ function aimDir(){const m=Math.hypot(inp.x,inp.z);return m>.25?[inp.x/m,inp.z/m]
 function curlNow(a){if(!a)return 0;const v=-inp.x*a[1]+inp.z*a[0];return Math.abs(v)>.3?cl(v*1.2,-1,1):0}
 function hShoot(c,aim){
   const[ax,az]=aim||aimDir();let tx=ctl.x+ax*20,tz=ctl.z+az*20;
-  if(ax>.15){
-    const t=(HL-ctl.x)/ax,dist=HL-ctl.x;
-    tz=cl(ctl.z+az*t,-GW/2+.4,GW/2-.4)+rnd(-1,1)*dist/38*cl(1+(80-S(ctl,'sht'))*.03,.5,2);tx=HL+.5;
+  if(ax*hsg>.15){
+    const t=(hsg*HL-ctl.x)/ax,dist=Math.abs(hsg*HL-ctl.x);
+    tz=cl(ctl.z+az*t,-GW/2+.4,GW/2-.4)+rnd(-1,1)*dist/38*cl(1+(80-S(ctl,'sht'))*.03,.5,2);tx=hsg*(HL+.5);
   }
   let lift=2+c*6;if(c>.93)lift+=rnd(2,6);
   shootAt(ctl,tx,tz,(14+c*20)*(1+(S(ctl,'sht')-80)*.006),lift,curlNow(aim));
@@ -457,7 +537,7 @@ function hThrough(){
 function hSkill(){
   if(mode!=='match'||phase!=='run'||paused||!ctl||ball.owner!==ctl||skillCd>0)return;
   const fx=Math.cos(ctl.dir),fz=Math.sin(ctl.dir);let nx=-fz,nz=fx,no=null,nd=99;
-  for(const q of players)if(q.team===1){const d=d2(q,ctl);if(d<nd){nd=d;no=q}}
+  for(const q of players)if(q.team!==ctl.team){const d=d2(q,ctl);if(d<nd){nd=d;no=q}}
   if(no&&(no.x-ctl.x)*nx+(no.z-ctl.z)*nz>0){nx=-nx;nz=-nz}
   const x=nx+fx*.6,z=nz+fz*.6,m=Math.hypot(x,z);skDir=[x/m,z/m];
   skillT=.32;skillCd=1.1;ball.steal=.8;
@@ -469,16 +549,16 @@ function hPass(){
     if(q){pass(ctl,q);ctl=q;lock=1.2}
   }else{
     let best=null,bd=1e9;
-    for(const p of players)if(p.team===0&&p.role!=='gk'&&p!==ctl){const d=d2(p,ball);if(d<bd){bd=d;best=p}}
+    for(const p of players)if(p.team===hum&&p.role!=='gk'&&p!==ctl){const d=d2(p,ball);if(d<bd){bd=d;best=p}}
     if(best){ctl=best;lock=.8}
   }
 }
 function autoSwitch(dt){
   lock-=dt;const o=ball.owner;
-  if(o&&o.team===0){if(o.role!=='gk')ctl=o;return}
+  if(o&&o.team===hum){if(o.role!=='gk')ctl=o;return}
   if(lock>0&&ctl)return;
   let best=null,bd=1e9;
-  for(const p of players)if(p.team===0&&p.role!=='gk'){const d=d2(p,ball);if(d<bd){bd=d;best=p}}
+  for(const p of players)if(p.team===hum&&p.role!=='gk'){const d=d2(p,ball);if(d<bd){bd=d;best=p}}
   if(!ctl||bd<d2(ctl,ball)-2.5)ctl=best;
 }
 
@@ -487,7 +567,7 @@ const chasers=new Set();
 function pickChasers(){
   chasers.clear();
   for(const t of[0,1]){
-    if(t===0&&mode==='match')continue;
+    if(HUM.includes(t))continue;
     const o=ball.owner;if(o&&o.team===t)continue;
     const arr=players.filter(p=>p.team===t&&p.role!=='gk').sort((a,b)=>d2(a,ball)-d2(b,ball));
     chasers.add(arr[0]);
@@ -505,9 +585,10 @@ function move(p,vx,vz,dt){
 function think(p,dt){
   const s=p.team?-1:1,o=ball.owner;
   let tx=p.x,tz=p.z,sp=AIS[diff];
-  if(p.team===0&&mode==='match')sp=7.5;
+  if(HUM.includes(p.team))sp=7.5;
   sp*=sf(p);
-  if(p===ctl){
+  const hi=hIdx(p);
+  if(hi>=0){use(hi);
     if(slideT>0){const v=13*Math.min(1,slideT/.25+.3);p.vx=Math.cos(p.dir)*v;p.vz=Math.sin(p.dir)*v;step(p,dt);p.sp=0;return}
     if(skillT>0){p.vx=skDir[0]*11;p.vz=skDir[1]*11;step(p,dt);p.sp=11;return}
     let k=HS*sf(p)*(o===p?.9:1)*(stun>0?0:1)*(spr?1.35:1);if(chg>=0)k*=.4;
@@ -555,9 +636,10 @@ function separate(){
 }
 function poss(dt){
   ball.cool-=dt;ball.lastT-=dt;ball.steal-=dt;
+  for(const hi of HUM){use(hi);
   if(slideT>0&&!slideTry&&ctl&&d2(ctl,ball)<1.4&&ball.y<1){
     const so=ball.owner;
-    if(!so||so.team===1&&so.role!=='gk'){
+    if(!so||so.team!==ctl.team&&so.role!=='gk'){
       slideTry=true;
       if(!so||Math.random()<[.85,.75,.6][diff]*(1+(S(ctl,'def')-75)*.015)){
         slideHit=true;if(so)so.stunT=.8;
@@ -565,7 +647,7 @@ function poss(dt){
         ball.last=ctl;ball.lastT=.25;ball.cool=.1;
       }
     }
-  }
+  }}
   const o=ball.owner;
   if(!o){
     if(ball.cool>0)return;
@@ -578,21 +660,22 @@ function poss(dt){
     }
     if(!best)return;
     const spd=Math.hypot(ball.vx,ball.vz);
-    if(best.role==='gk'&&spd>16&&Math.random()>cl((best.team?SAVE[diff]:.62)+(S(best,'gk')-80)*.012,.15,.95)){
+    if(best.role==='gk'&&spd>16&&Math.random()>cl((NET.on?.6:best.team?SAVE[diff]:.62)+(S(best,'gk')-80)*.012,.15,.95)){
       ball.vx*=-.35;ball.vz+=rnd(-7,7);ball.vy=rnd(1,4);ball.last=best;ball.lastT=.5;ball.cool=.2;return;
     }
     take(best);
   }else if(o.role!=='gk'&&ball.steal<=0){
     for(const p of players){
-      if(p.team===o.team||p===ctl)continue;
-      if(d2(p,ball)<.95&&Math.random()<dt*(o===ctl?STEAL[diff]:1.9)*(1+(S(p,'def')-75)*.03)/(1+(S(o,'dri')-75)*.03)){take(p);break}
+      if(p.team===o.team||hIdx(p)>=0)continue;
+      if(d2(p,ball)<.95&&Math.random()<dt*(hIdx(o)>=0?STEAL[NET.on?1:diff]:1.9)*(1+(S(p,'def')-75)*.03)/(1+(S(o,'dri')-75)*.03)){take(p);break}
     }
   }
 }
 function updBall(dt){
   const px=ball.x,o=ball.owner;
   if(o){
-    const dd=o===ctl&&spr&&Math.hypot(inp.x,inp.z)>.3?1.3:.72;
+    const oi=hIdx(o);if(oi>=0)use(oi);
+    const dd=oi>=0&&spr&&Math.hypot(inp.x,inp.z)>.3?1.3:.72;
     const tx=o.x+Math.cos(o.dir)*dd,tz=o.z+Math.sin(o.dir)*dd,k=Math.min(1,dt*18),pz=ball.z;
     ball.x+=(tx-ball.x)*k;ball.z+=(tz-ball.z)*k;ball.y=BR;
     ball.vx=(ball.x-px)/dt;ball.vz=(ball.z-pz)/dt;ball.vy=0;
@@ -615,33 +698,36 @@ function updBall(dt){
 }
 
 /* maç akışı */
-function sc(){$('sc').textContent=score[0]+' - '+score[1]}
+function sc(){$('sc').textContent=NET.guest?score[1]+' - '+score[0]:score[0]+' - '+score[1]}
 function tm(){const s=Math.ceil(clock);$('tm').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function pw(){const f=chg>=0&&curlNow(aim0)!==0;$('pwb').style.opacity=chg>=0?1:0;$('pw').style.width=Math.max(0,chg)*100+'%';$('pw').style.background=f?'#22d3ee':'';$('pwt').style.opacity=f?1:0}
+function pw(){let c=chg,f;if(NET.guest){c=NET.ui[2];f=!!NET.ui[3]}else{if(hum!==LOC)return;f=chg>=0&&curlNow(aim0)!==0}$('pwb').style.opacity=c>=0?1:0;$('pw').style.width=Math.max(0,c)*100+'%';$('pw').style.background=f?'#22d3ee':'';$('pwt').style.opacity=f?1:0}
 let banT=0;
 function banner(t,c,sub,av){const b=$('ban');b.innerHTML=(av?'<span class="gav">'+av+'</span>':'')+esc(t)+(sub?'<small>'+esc(sub)+'</small>':'');b.style.color=c;b.classList.add('on');clearTimeout(banT);banT=setTimeout(()=>b.classList.remove('on'),1700)}
+function goalBanner(t,g){
+  const k=kits[t];banner('GOL!',lum(k.c1)>.35?k.c1:lum(k.c2)>.35?k.c2:'#ffffff',g&&g.info?(g.team===t?g.info.pl[0]:'Kendi kalesine'):'',g&&g.info&&g.team===t?avatar(g.info.pl,k,Object.assign({},g.info.tr,{pose:1,ex:1})):'');
+}
 function goal(t){
-  ball.owner=null;chg=-1;pw();
-  if(mode==='match'){score[t]++;sc();const g=ball.last;banner('GOL!',lum(kits[t].c1)>.35?kits[t].c1:lum(kits[t].c2)>.35?kits[t].c2:'#ffffff',g&&g.info?(g.team===t?g.info.pl[0]:'Kendi kalesine'):'',g&&g.info&&g.team===t?avatar(g.info.pl,kits[t],Object.assign({},g.info.tr,{pose:1,ex:1})):'')}
+  ball.owner=null;for(const c of CTX)c.chg=-1;chg=-1;pw();cheer[t]=3;if(NET.host)nsend({t:'goal',tm:t,n:ball.last&&ball.last.team===t?players.indexOf(ball.last):-1});
+  if(mode==='match'){score[t]++;sc();goalBanner(t,ball.last)}
   phase='goal';msgT=mode==='match'?2.4:1.6;kickTeam=1-t;
 }
 function kickoff(){
   phase='run';
   for(const p of players){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.dir=p.team?Math.PI:0;p.hold=0;p.runT=0;p.stunT=0}
-  slideT=skillT=stun=0;
+  for(const c of CTX){c.slideT=c.skillT=c.stun=0;c.chg=-1}slideT=skillT=stun=0;chg=-1;
   const k=players.find(p=>p.team===kickTeam&&p.role==='f');
   k.x=(kickTeam?1:-1)*.6;k.z=0;
   Object.assign(ball,{x:0,y:BR,z:0,vx:0,vy:0,vz:0,owner:null,last:null,lastT:0});
-  if(mode==='match')ctl=kickTeam===0?k:players[3];
+  for(const i of HUM)setCtl(i,kickTeam===i?k:players[i*5+3]);
   take(k);ball.steal=1.2;lock=0;
 }
 function over(){
-  phase='over';chg=-1;pw();
-  $('e0').textContent=TEAMS[selA].s+' '+score[0];$('e1').textContent=score[1]+' '+TEAMS[selB].s;
-  $('eT').textContent=score[0]>score[1]?'Kazandın!':score[0]<score[1]?'Kaybettin':'Berabere';
+  phase='over';chg=-1;pw();if(NET.host)nsend({t:'over'});
+  const ea=NET.guest?[selB,1]:[selA,0],eb=NET.guest?[selA,0]:[selB,1];$('e0').textContent=TEAMS[ea[0]].s+' '+score[ea[1]];$('e1').textContent=score[eb[1]]+' '+TEAMS[eb[0]].s;$('again').textContent=NET.on&&NET.guest?'Rövanş iste':'Tekrar oyna';
+  const me=NET.guest?1:0;$('eT').textContent=score[me]>score[1-me]?'Kazandın!':score[me]<score[1-me]?'Kaybettin':'Berabere';
   show('end');
 }
-function show(id){document.body.classList.toggle('playing',mode==='match'&&!id);for(const o of['menu','pause','end','pick','squad','edit'])$(o).hidden=o!==id;const m=mode==='match'&&!id;$('who').style.display=m?'block':'none';$('hud').style.display=mode==='match'?'flex':'none';$('pz').style.display=m?'block':'none';$('ctrls').style.display=m?'block':'none'}
+function show(id){document.body.classList.toggle('playing',mode==='match'&&!id);for(const o of['menu','pause','end','pick','squad','edit','online'])$(o).hidden=o!==id;const m=mode==='match'&&!id;$('who').style.display=m?'block':'none';$('hud').style.display=mode==='match'?'flex':'none';$('pz').style.display=m?'block':'none';$('ctrls').style.display=m?'block':'none'}
 function goLand(){
   if(!matchMedia('(pointer:coarse)').matches)return;
   try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;
@@ -662,8 +748,8 @@ function applyTeams(){
     const p=players[i],t=i<5?A:B,o=i<5?ordA:ordB,pl=t.pl[o[i%5]];
     p.info={pl,tk:t.k,tr:traits(t.k,pl[0]),st:mkStats(pl[0],pl[2],pl[3])};dress(p,kits[p.team],gkO[p.team]);
   }
-  for(const[id,t,k]of[['hA',A,kits[0]],['hB',B,kits[1]]]){const e=$(id);e.textContent=t.s;e.style.background=k.c1;e.style.color=lum(k.c1)>.55?'#111':'#fff'}
-  lastCtl=undefined;
+  for(const[id,t,k]of NET.guest?[['hA',B,kits[1]],['hB',A,kits[0]]]:[['hA',A,kits[0]],['hB',B,kits[1]]]){const e=$(id);e.textContent=t.s;e.style.background=k.c1;e.style.color=lum(k.c1)>.55?'#111':'#fff'}
+  lastCtl=undefined;fanColors();
 }
 function badge(t){return `<span class="bdg" style="background:linear-gradient(90deg,${t.c1} 0 50%,${t.c2} 50%);color:${lum(t.c1)>.55?'#111':'#fff'}">${esc(t.s)}</span>`}
 function openPick(step){
@@ -673,7 +759,7 @@ function openPick(step){
   show('pick');
 }
 function chooseTeam(i){
-  if(pickStep===0){if(selA!==i)ordA=[0,1,2,3,4,5,6,7,8,9];selA=i;if(selB===i)selB=(i+1)%TEAMS.length;openPick(1)}
+  if(pickStep===0){if(selA!==i)ordA=[0,1,2,3,4,5,6,7,8,9];selA=i;if(selB===i)selB=(i+1)%TEAMS.length;if(NET.on){openSquad('pre');return}openPick(1)}
   else{selB=i;ordB=[0,1,2,3,4,5,6,7,8,9];openSquad('pre')}
 }
 const SLOT=['KL','DEF','DEF','FV','FV'];
@@ -681,9 +767,13 @@ function pcard(j,slot){const t=TEAMS[selA],pl=t.pl[ordA[j]],k=kits[0]||t;
   return `<button class="pc${sqSel===j?' sel':''}" data-j="${j}">${slot?`<span class="sl">${slot}</span>`:''}<span class="ov2">${pl[3]}</span><span class="ed" data-e="${j}" role="button" aria-label="Avatarı düzenle"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span>${avatar(pl,k,traits(t.k,pl[0]))}<b>${esc(sname(pl[0]))}</b><i>${pl[1]} · ${{GK:'Kaleci',DF:'Defans',MF:'Orta saha',FW:'Forvet'}[pl[2]]}</i></button>`}
 function openSquad(m){
   sqMode=m;sqSel=-1;kits[0]=kitOf(TEAMS[selA]);
-  $('sqT').textContent=TEAMS[selA].n;$('sqVs').innerHTML=badge(TEAMS[selA])+' <span>karşı</span> '+badge(TEAMS[selB])+' '+esc(TEAMS[selB].n);
-  $('sqGo').textContent=m==='pre'?'Maça başla':'Maça dön';$('sqBack').hidden=m!=='pre';
+  $('sqT').textContent=TEAMS[selA].n;drawVs();
+  $('sqGo').disabled=false;$('sqGo').textContent=m==='pre'?(NET.on?'Hazırım':'Maça başla'):'Maça dön';$('sqBack').hidden=m!=='pre';
   drawSquad();show('squad');
+}
+function drawVs(){
+  const o=NET.on?NET.theirs&&TEAMS[NET.theirs.sel]:TEAMS[selB];
+  $('sqVs').innerHTML=badge(TEAMS[selA])+' <span>karşı</span> '+(o?badge(o)+' '+esc(o.n):'<span>arkadaşın takımını seçiyor…</span>');
 }
 function drawSquad(){
   $('sq1').innerHTML=[0,1,2,3,4].map(j=>pcard(j,SLOT[j])).join('');
@@ -706,12 +796,12 @@ function drawEdit(){
   $('edOpts').innerHTML=EDG.map(([k,l,o])=>`<div class="eg"><span>${l}</span><div>${o.map((v,i)=>v[0]==='#'?`<button class="sw${edT[k]===i?' on':''}" data-k="${k}" data-v="${i}" style="background:${v}" aria-label="${l} ${i+1}"></button>`:`<button class="${edT[k]===i?'on':''}" data-k="${k}" data-v="${i}">${v}</button>`).join('')}</div></div>`).join('');
 }
 function saveAv(o){try{localStorage.setItem('f3d-av',JSON.stringify(AVO))}catch(e){}}
-function start(){goLand();mode='match';paused=false;stam=1;applyTeams();score=[0,0];clock=180;kickTeam=0;ctl=null;sc();tm();kickoff();show(null)}
-function toMenu(){mode='demo';randTeams();paused=false;ctl=null;kickTeam=0;kickoff();show('menu')}
+function start(){if(NET.on){netStart();return}goLand();mode='match';paused=false;HUM=[0];LOC=0;resetCtx();applyTeams();score=[0,0];clock=180;kickTeam=0;sc();tm();kickoff();show(null)}
+function toMenu(){if(NET.on)nsend({t:'bye'});netClose();mode='demo';HUM=[];resetCtx();randTeams();paused=false;kickTeam=0;kickoff();show('menu')}
 
 let lastLab='',lastSt=-1;
-function labels(){
-  const has=!!ctl&&ball.owner===ctl,k=has?'1':'0';
+function labels(has,stam){
+  const k=has?'1':'0';
   if(k!==lastLab){lastLab=k;bS.textContent=has?'ŞUT':'KAY';bP.textContent=has?'PAS':'DEĞİŞ';bT.classList.toggle('off',!has);bK.classList.toggle('off',!has)}
   if(Math.abs(stam-lastSt)>.01){lastSt=stam;const q=stam*100;bR.style.background=`linear-gradient(to top,#f59e0b ${q}%,#cbd5e1 ${q}%)`}
 }
@@ -721,26 +811,32 @@ function update(dt){
   if(mode==='match'&&portraitQ.matches)return;
   if(mode==='match'&&phase==='run'){clock-=dt;if(clock<=0){clock=0;tm();over();return}tm()}
   if(phase==='goal'){msgT-=dt;if(msgT<=0)kickoff()}
-  if(mode==='match')autoSwitch(dt);
-  stun-=dt;skillT-=dt;skillCd-=dt;
-  if(slideT>0){slideT-=dt;if(slideT<=0&&!slideHit)stun=.6}
-  spr=(sprBtn||keys.ShiftLeft||keys.ShiftRight)&&stam>.02&&chg<0&&mode==='match';
-  const mv=Math.hypot(inp.x,inp.z)>.3;
-  stam=spr&&mv?Math.max(0,stam-dt*.28):Math.min(1,stam+dt*.14);
-  labels();
-  if(chg>=0){if(ball.owner!==ctl)chg=-1;else chg=Math.min(1,chg+dt*1.3);pw()}
   if(mode==='match'&&joy.id===null){
     let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
-    const m=Math.hypot(x,z)||1;inp.x=x/m;inp.z=z/m;
+    const m=Math.hypot(x,z)||1;dev.x=x/m;dev.z=z/m;
   }
+  for(const i of HUM){use(i);autoSwitch(dt);
+    stun-=dt;skillT-=dt;skillCd-=dt;
+    if(slideT>0){slideT-=dt;if(slideT<=0&&!slideHit)stun=.6}
+    spr=(i===LOC?dev.spr||keys.ShiftLeft||keys.ShiftRight:sprBtn)&&stam>.02&&chg<0;
+    const mv=Math.hypot(inp.x,inp.z)>.3;
+    stam=spr&&mv?Math.max(0,stam-dt*.28):Math.min(1,stam+dt*.14);
+    if(chg>=0){if(ball.owner!==ctl)chg=-1;else chg=Math.min(1,chg+dt*1.3)}
+  }
+  if(HUM.length){use(LOC);labels(!!ctl&&ball.owner===ctl,stam);pw()}
   pickChasers();
   for(const p of players)phase==='goal'?move(p,0,0,dt):think(p,dt);
   separate();updBall(dt);
   if(phase==='run')poss(dt);
+  for(const p of players){p.lie=p.stunT>0;p.spin=0}
+  for(const i of HUM){use(i);if(ctl){ctl.lie=slideT>0||stun>0;ctl.spin=skillT>0?1-skillT/.32:0}}
+  if(HUM.length)use(LOC);
 }
 let lastCtl;
 function randTeams(){selA=Math.floor(Math.random()*TEAMS.length);do selB=Math.floor(Math.random()*TEAMS.length);while(selB===selA);ordA=[0,1,2,3,4,5,6,7,8,9];ordB=ordA.slice();applyTeams()}
+function localCtl(){return NET.guest?players[NET.ctl1]||null:HUM.length?getCtl(LOC):null}
 function draw(dt){
+  const ctl=localCtl();
   if(ctl!==lastCtl){lastCtl=ctl;if(ctl&&ctl.info)$('who').textContent=ctl.info.pl[1]+' · '+ctl.info.pl[0]}
   for(const p of players){
     p.g.position.set(p.x,0,p.z);p.g.rotation.y=-p.dir;
@@ -749,9 +845,8 @@ function draw(dt){
     p.hips[0].rotation.z=sw;p.hips[1].rotation.z=-sw;
     if(p.kA>0){p.kA-=dt;p.hips[0].rotation.z=1.25*Math.sin((1-p.kA/.3)*Math.PI)}
     p.g.position.y=Math.abs(Math.sin(p.ph))*.07*r;
-    const me=p===ctl,lie=me&&(slideT>0||stun>0)||p.stunT>0;
-    p.bd.rotation.z=lie?1.15:0;p.bd.position.y=lie?.35:0;
-    p.bd.rotation.y=me&&skillT>0?(1-skillT/.32)*6.283:0;
+    p.bd.rotation.z=p.lie?1.15:0;p.bd.position.y=p.lie?.35:0;
+    p.bd.rotation.y=p.spin?p.spin*6.283:0;
   }
   ring.visible=!!ctl&&mode==='match';
   if(ctl)ring.position.set(ctl.x,.04,ctl.z);
@@ -762,7 +857,8 @@ function upCam(dt){
   const por=innerWidth<innerHeight,m=por?7:13;
   const tx=cl(ball.x,-HL+m,HL-m),tz=ball.z*.3,k=Math.min(1,dt*2.5);
   camT.x+=(tx-camT.x)*k;camT.z+=(tz-camT.z)*k;
-  cam.position.set(camT.x,por?30:20,camT.z+24);cam.lookAt(camT.x,0,camT.z-2);
+  const f=NET.guest?-1:1;
+  cam.position.set(camT.x,por?30:20,camT.z+24*f);cam.lookAt(camT.x,0,camT.z-2*f);
 }
 function rs(){const w=innerWidth,h=innerHeight;ren.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?62:44;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
@@ -780,37 +876,37 @@ pad.addEventListener('pointermove',e=>{
   let dx=e.clientX-joy.x,dy=e.clientY-joy.y;const d=Math.hypot(dx,dy),R=55;
   if(d>R){dx*=R/d;dy*=R/d}
   knob.style.transform=`translate(${dx}px,${dy}px)`;
-  inp.x=dx/R;inp.z=dy/R;
+  dev.x=dx/R;dev.z=dy/R;
 });
-const jEnd=e=>{if(e.pointerId!==joy.id)return;joy.id=null;inp.x=inp.z=0;knob.style.transform='';base.style.left='';base.style.top=''};
+const jEnd=e=>{if(e.pointerId!==joy.id)return;joy.id=null;dev.x=dev.z=0;knob.style.transform='';base.style.left='';base.style.top=''};
 pad.addEventListener('pointerup',jEnd);pad.addEventListener('pointercancel',jEnd);
 const bS=$('bS'),bP=$('bP'),bT=$('bT'),bK=$('bK'),bR=$('bR');
-bS.addEventListener('pointerdown',e=>{e.preventDefault();bS.setPointerCapture(e.pointerId);bS.classList.add('dn');sDown()});
-for(const ev of['pointerup','pointercancel'])bS.addEventListener(ev,()=>{bS.classList.remove('dn');sUp()});
-bP.addEventListener('pointerdown',e=>{e.preventDefault();hPass()});
-bT.addEventListener('pointerdown',e=>{e.preventDefault();hThrough()});
-bK.addEventListener('pointerdown',e=>{e.preventDefault();hSkill()});
-bR.addEventListener('pointerdown',e=>{e.preventDefault();bR.setPointerCapture(e.pointerId);sprBtn=true});
-for(const ev of['pointerup','pointercancel'])bR.addEventListener(ev,()=>{sprBtn=false});
+bS.addEventListener('pointerdown',e=>{e.preventDefault();bS.setPointerCapture(e.pointerId);bS.classList.add('dn');act('sD')});
+for(const ev of['pointerup','pointercancel'])bS.addEventListener(ev,()=>{bS.classList.remove('dn');act('sU')});
+bP.addEventListener('pointerdown',e=>{e.preventDefault();act('pa')});
+bT.addEventListener('pointerdown',e=>{e.preventDefault();act('th')});
+bK.addEventListener('pointerdown',e=>{e.preventDefault();act('sk')});
+bR.addEventListener('pointerdown',e=>{e.preventDefault();bR.setPointerCapture(e.pointerId);dev.spr=true});
+for(const ev of['pointerup','pointercancel'])bR.addEventListener(ev,()=>{dev.spr=false});
 addEventListener('keydown',e=>{
   keys[e.code]=true;
-  if(e.code==='Space'){e.preventDefault();if(!e.repeat)sDown()}
-  if(e.code==='KeyE'&&!e.repeat)hPass();
-  if(e.code==='KeyQ'&&!e.repeat)hThrough();
-  if(e.code==='KeyF'&&!e.repeat)hSkill();
-  if(e.code==='Escape'&&mode==='match'&&phase!=='over'){paused=!paused;show(paused?'pause':null)}
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)act('sD')}
+  if(e.code==='KeyE'&&!e.repeat)act('pa');
+  if(e.code==='KeyQ'&&!e.repeat)act('th');
+  if(e.code==='KeyF'&&!e.repeat)act('sk');
+  if(e.code==='Escape'&&mode==='match'&&phase!=='over'&&!NET.on){paused=!paused;show(paused?'pause':null)}
 });
-addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')sUp()});
+addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')act('sU')});
 addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='match'&&phase!=='over'){paused=true;show('pause')}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='match'&&phase!=='over'&&!NET.on){paused=true;show('pause')}});
 
 $('dif').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;diff=+b.dataset.d;for(const x of $('dif').children)x.classList.toggle('on',x===b)});
-$('go').onclick=()=>openPick(0);$('again').onclick=start;
+$('go').onclick=()=>{$('mMsg').textContent='';openPick(0)};$('again').onclick=again;
 $('lgT').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lgSel=b.dataset.l;openPick(pickStep)});
 $('tg').addEventListener('click',e=>{const b=e.target.closest('.tm');if(b&&!b.disabled)chooseTeam(+b.dataset.t)});
 $('pkRnd').onclick=()=>{let i;do i=Math.floor(Math.random()*TEAMS.length);while(i===selA);selB=i;ordB=[0,1,2,3,4,5,6,7,8,9];openSquad('pre')};
-$('pkBack').onclick=()=>pickStep?openPick(0):show('menu');
-$('sqBack').onclick=()=>openPick(1);
+$('pkBack').onclick=()=>pickStep?openPick(0):NET.on?toMenu():show('menu');
+$('sqBack').onclick=()=>openPick(NET.on?0:1);
 for(const id of['sq1','sq2'])$(id).addEventListener('click',e=>{const ed=e.target.closest('.ed');if(ed){openEdit(+ed.dataset.e);return}const b=e.target.closest('.pc');if(b)tapCard(+b.dataset.j)});
 $('edOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;edT[b.dataset.k]=+b.dataset.v;drawEdit()});
 $('edBack').onclick=()=>show('squad');
@@ -819,12 +915,150 @@ $('edReset').onclick=()=>{const t=TEAMS[selA],n=t.pl[ordA[edJ]][0];delete AVO[t.
 $('sqGo').onclick=()=>{if(sqMode==='pre')start();else{applyTeams();paused=false;show(null)}};
 $('subs').onclick=()=>openSquad('in');
 $('menuB').onclick=toMenu;$('quit').onclick=toMenu;
-$('pz').onclick=()=>{paused=true;show('pause')};
+$('pz').onclick=()=>{if(!NET.on)paused=true;$('subs').hidden=NET.on;show('pause')};
 $('res').onclick=()=>{paused=false;show(null)};
 
+/* online */
+function act(e){
+  if(NET.guest){nsend({t:'e',e});return}
+  if(!HUM.length)return;
+  use(LOC);({sD:sDown,sU:sUp,pa:hPass,th:hThrough,sk:hSkill})[e]();
+}
+function nsend(m){try{if(NET.conn&&NET.conn.open)NET.conn.send(m)}catch(e){}}
+const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r2=v=>Math.round(v*100)/100;
+function onSt(t){$('onSt').textContent=t}
+function loadPeer(cb){
+  if(window.Peer)return cb();
+  const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  sc.onload=cb;sc.onerror=()=>onSt('Bağlantı aracı yüklenemedi. İnternetini kontrol et.');document.head.appendChild(sc);
+}
+function openOnline(code){show('online');$('onMain').hidden=false;$('onRoom').hidden=true;onSt('');if(code){$('onCode').value=code;joinRoom()}}
+function netClose(){
+  try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}
+  Object.assign(NET,{on:false,host:false,guest:false,peer:null,conn:null,mine:null,theirs:null,snap:null,last:null,ctl1:-1,ui:[0,1,-1,0]});
+}
+function hostRoom(){
+  netClose();onSt('Oda hazırlanıyor…');
+  loadPeer(()=>{
+    let code='';for(let i=0;i<4;i++)code+=CODECH[Math.floor(Math.random()*CODECH.length)];
+    const pr=new Peer('futbol3d-'+code);NET.peer=pr;
+    pr.on('open',()=>{
+      NET.code=code;NET.url=location.origin+location.pathname+'?oda='+code;
+      $('onMain').hidden=true;$('onRoom').hidden=false;$('onShow').textContent=code;
+      $('onWa').href='https://wa.me/?text='+encodeURIComponent('Futbol 3D maçına gel! Oda kodu: '+code+' '+NET.url);
+      onSt('Arkadaşın bekleniyor…');
+    });
+    pr.on('connection',c=>{if(NET.conn){c.close();return}NET.host=true;bindConn(c)});
+    pr.on('error',er=>{if(er.type==='unavailable-id')hostRoom();else onSt('Bağlantı kurulamadı ('+er.type+'). Tekrar dene.')});
+  });
+}
+function joinRoom(){
+  const code=$('onCode').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{4}$/.test(code)){onSt('Kod 4 karakter olmalı.');return}
+  netClose();onSt('Bağlanılıyor…');
+  loadPeer(()=>{
+    const pr=new Peer();NET.peer=pr;
+    pr.on('open',()=>{NET.guest=true;bindConn(pr.connect('futbol3d-'+code,{reliable:true}))});
+    pr.on('error',er=>{NET.guest=false;onSt(er.type==='peer-unavailable'?'Bu kodla açık bir oda yok. Kodu kontrol et.':'Bağlantı kurulamadı ('+er.type+'). Tekrar dene.')});
+  });
+}
+function bindConn(c){
+  NET.conn=c;
+  c.on('open',()=>{NET.on=true;NET.mine=NET.theirs=null;onSt('');openPick(0)});
+  c.on('data',onData);
+  c.on('close',()=>{if(NET.on)lost()});
+  c.on('error',()=>{if(NET.on)lost()});
+}
+function lost(){NET.on=false;toMenu();$('mMsg').textContent='Arkadaşınla bağlantı koptu.'}
+const okSel=v=>Number.isInteger(v)&&v>=0&&v<TEAMS.length;
+function okLine(sel,o){
+  if(!Array.isArray(o)||o.length!==10||[...o].sort((a,b)=>a-b).some((v,i)=>v!==i))return false;
+  const pl=TEAMS[sel].pl;return pl[o[0]][2]==='GK'&&[1,2,3,4].every(i=>pl[o[i]][2]!=='GK');
+}
+function cleanAv(sel,av){
+  const out={},pre=TEAMS[sel].k+'|';if(!av||typeof av!=='object')return out;
+  for(const key of Object.keys(av).slice(0,10)){
+    if(!key.startsWith(pre)||!TEAMS[sel].pl.some(p=>pre+p[0]===key))continue;
+    const v=av[key],t={};for(const[f]of EDG){const n=v&&v[f];if(Number.isInteger(n)&&n>=0&&n<8)t[f]=n}out[key]=t;
+  }
+  return out;
+}
+function avFor(i){const k=TEAMS[i].k+'|',o={};for(const x in AVO)if(x.startsWith(k))o[x]=AVO[x];return o}
+function netStart(){
+  NET.mine={sel:selA,ord:ordA.slice(),av:avFor(selA)};nsend(Object.assign({t:'ready'},NET.mine));
+  $('sqGo').textContent='Arkadaşın bekleniyor…';$('sqGo').disabled=true;tryBegin();
+}
+function tryBegin(){if(NET.host&&NET.mine&&NET.theirs){NET.last={t:'start',A:NET.mine,B:NET.theirs};nsend(NET.last);beginOnline(NET.last)}}
+function beginOnline(m){
+  Object.assign(AVO,m.A.av,m.B.av);
+  selA=m.A.sel;ordA=m.A.ord.slice();selB=m.B.sel;ordB=m.B.ord.slice();
+  goLand();mode='match';paused=false;diff=1;phase='run';
+  HUM=NET.host?[0,1]:[];LOC=0;resetCtx();applyTeams();score=[0,0];clock=180;kickTeam=0;sc();tm();
+  NET.ui=[0,1,-1,0];NET.snap=null;$('sqGo').disabled=false;
+  if(NET.host)kickoff();else for(const p of players){p.x=p.hx;p.z=p.hz}
+  show(null);
+}
+function again(){
+  if(!NET.on){start();return}
+  if(NET.host&&NET.last){nsend(NET.last);beginOnline(NET.last)}else{nsend({t:'again'});$('again').textContent='İstek gönderildi…'}
+}
+function onData(m){
+  if(!m||typeof m!=='object')return;
+  try{switch(m.t){
+    case 'ready':{
+      const sel=m.sel;if(!okSel(sel))return;
+      NET.theirs={sel,ord:okLine(sel,m.ord)?m.ord.slice():[0,1,2,3,4,5,6,7,8,9],av:cleanAv(sel,m.av)};
+      if(!$('squad').hidden)drawVs();tryBegin();break;}
+    case 'start':
+      if(NET.guest&&m.A&&m.B&&okSel(m.A.sel)&&okSel(m.B.sel)&&okLine(m.A.sel,m.A.ord)&&okLine(m.B.sel,m.B.ord)){
+        m.A.av=cleanAv(m.A.sel,m.A.av);m.B.av=cleanAv(m.B.sel,m.B.av);NET.last=m;beginOnline(m)}
+      break;
+    case 'again':if(NET.host&&NET.last){nsend(NET.last);beginOnline(NET.last)}break;
+    case 'i':if(NET.host){const c=CTX[1];c.inp.x=-cl(+m.x||0,-1,1);c.inp.z=-cl(+m.z||0,-1,1);if(hum===1)sprBtn=!!m.s;else c.sprBtn=!!m.s}break;
+    case 'e':if(NET.host&&mode==='match'&&['sD','sU','pa','th','sk'].includes(m.e)){use(1);({sD:sDown,sU:sUp,pa:hPass,th:hThrough,sk:hSkill})[m.e]();use(LOC)}break;
+    case 's':if(NET.guest&&Array.isArray(m.p)&&m.p.length===70&&Array.isArray(m.b))NET.snap=m;break;
+    case 'goal':if(NET.guest&&(m.tm===0||m.tm===1)){cheer[m.tm]=3;goalBanner(m.tm,players[m.n]||null)}break;
+    case 'over':if(NET.guest&&mode==='match'&&phase!=='over'){over()}break;
+    case 'bye':lost();break;
+  }}catch(e){}
+}
+let snapT=0,inT=0;
+function snap(){
+  const P=[];for(const p of players)P.push(r2(p.x),r2(p.z),r2(p.dir),r2(p.sp),p.lie?1:0,r2(p.spin||0),r2(p.kA>0?p.kA:0));
+  use(1);const u=[ctl&&ball.owner===ctl?1:0,r2(stam),r2(chg),chg>=0&&curlNow(aim0)!==0?1:0],k=players.indexOf(ctl);use(LOC);
+  return{t:'s',c:r2(clock),sc:score,ph:phase,b:[r2(ball.x),r2(ball.y),r2(ball.z),r2(ball.vx),r2(ball.vz)],p:P,k,u};
+}
+function readKeys(){
+  if(joy.id!==null)return;
+  let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);
+  const m=Math.hypot(x,z)||1;dev.x=x/m;dev.z=z/m;
+}
+function guestStep(dt){
+  readKeys();
+  inT+=dt;if(inT>.033){inT=0;nsend({t:'i',x:r2(dev.x),z:r2(dev.z),s:!!(dev.spr||keys.ShiftLeft||keys.ShiftRight)})}
+  const m=NET.snap;if(!m)return;
+  const k=Math.min(1,dt*14),a=m.p;
+  for(let i=0;i<10;i++){const p=players[i],o=i*7;
+    p.x+=(a[o]-p.x)*k;p.z+=(a[o+1]-p.z)*k;p.dir+=ang(a[o+2],p.dir)*k;p.sp=+a[o+3]||0;p.lie=!!a[o+4];p.spin=+a[o+5]||0;if(a[o+6]>0&&p.kA<=0)p.kA=+a[o+6];}
+  const b=m.b;ball.x+=(b[0]-ball.x)*k;ball.y+=(b[1]-ball.y)*k;ball.z+=(b[2]-ball.z)*k;ball.vx=+b[3]||0;ball.vz=+b[4]||0;
+  if(Math.ceil(m.c)!==Math.ceil(clock)){clock=+m.c;tm()}else clock=+m.c;
+  if(Array.isArray(m.sc)&&(m.sc[0]!==score[0]||m.sc[1]!==score[1])){score=[+m.sc[0]||0,+m.sc[1]||0];sc()}
+  if(phase!=='over')phase=m.ph==='goal'?'goal':'run';
+  NET.ctl1=m.k;if(Array.isArray(m.u))NET.ui=m.u;labels(!!NET.ui[0],+NET.ui[1]);pw();
+}
+$('onl').onclick=()=>{$('mMsg').textContent='';openOnline()};
+$('onBack').onclick=()=>{netClose();show('menu')};
+$('onHost').onclick=hostRoom;$('onJoin').onclick=joinRoom;
+$('onCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+$('onCopy').onclick=()=>{try{navigator.clipboard.writeText(NET.url).then(()=>onSt('Link kopyalandı, arkadaşına gönder.'),()=>onSt(NET.url))}catch(e){onSt(NET.url)}};
+
 randTeams();kickoff();
+{const q=new URLSearchParams(location.search).get('oda');if(q&&/^[A-Za-z0-9]{4}$/.test(q))openOnline(q.toUpperCase())}
 let last=performance.now();
-function loop(t){const dt=Math.min(.05,(t-last)/1000)||.016;last=t;update(dt);draw(dt);upCam(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000)||.016;last=t;
+  if(NET.guest&&mode==='match'&&phase!=='over')guestStep(dt);else update(dt);
+  if(NET.host&&mode==='match'){snapT+=dt;if(snapT>=.05){snapT=0;nsend(snap())}}
+  draw(dt);fanAnim(dt);upCam(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }
 </script>
