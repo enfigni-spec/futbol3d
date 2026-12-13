@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Futbol 3D">
 <meta name="theme-color" content="#081426">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@500;600&family=Inter:wght@300;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#081426;--ink:#f1f5f9;--acc:#d9f540;--red:#e23b3b;--blue:#2f6df0;--card:rgba(8,20,38,.9)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -27,6 +27,18 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </head>
 <body>
 <div id="c"></div>
+<style>
+#splash{position:fixed;inset:0;z-index:20;pointer-events:none}
+#splash>div{position:absolute;top:0;bottom:0;width:50%;overflow:hidden;background:#000;transition:transform .9s cubic-bezier(.7,0,.25,1)}
+#splash .cl{left:0}#splash .cr{right:0}
+#splash .sc{position:absolute;top:0;bottom:0;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+#splash .cl .sc{left:0}#splash .cr .sc{right:0}
+#splash b{font:800 clamp(52px,12vw,140px)/1 Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.045em}
+#splash span{margin-top:clamp(14px,2.4vw,28px);font:300 clamp(16px,2.2vw,26px)/1 Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:.06em}
+#splash.open .cl{transform:translateX(-101%)}#splash.open .cr{transform:translateX(101%)}
+@media (prefers-reduced-motion:reduce){#splash{transition:opacity .4s}#splash.open{opacity:0}}
+</style>
+<div id="splash" aria-hidden="true"><div class="cl"><div class="sc"><b>menajersss</b><span>by ensoo</span></div></div><div class="cr"><div class="sc"><b>menajersss</b><span>by ensoo</span></div></div></div>
 
 <style>
 #hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:none;align-items:stretch;background:rgba(6,14,28,.85);border-radius:10px;overflow:hidden;font:800 22px/1 "Barlow Condensed",sans-serif;z-index:3}
@@ -1067,6 +1079,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000)||.016;last=t;
   if(NET.host&&mode==='match'){snapT+=dt;if(snapT>=.05){snapT=0;nsend(snap())}}
   draw(dt);fanAnim(dt);upCam(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+setTimeout(()=>{const sp=$('splash');sp.classList.add('open');setTimeout(()=>sp.remove(),1200)},2000);
 }
 </script>
 </body>
