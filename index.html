@@ -515,7 +515,10 @@ function shootAt(p,tx,tz,pow,lift,curl){
 function shootAI(p){
   const s=p.team?-1:1,acc=(p.team===1?[1.35,1.05,.85][diff]:1)*cl(1.2-(S(p,'sht')-70)*.012,.7,1.5);
   const c=diff===2&&Math.random()<.4?rnd(-1,1):0;
-  shootAt(p,s*(HL+1),rnd(-GW/2,GW/2)*acc,rnd(20,27)+(S(p,'sht')-80)*.15,rnd(2,7.5),c);
+  const gk=players.find(q=>q.team!==p.team&&q.role==='gk'),lv=lvl(p);
+  let tz=rnd(-GW/2,GW/2);
+  let cu=c;if(gk&&Math.random()<[.35,.7,.85][lv]){const side=gk.z>p.z*.3?-1:1;tz=side*rnd(GW/2-1.6,GW/2-.5);if(Math.random()<[0,.3,.45][lv])cu=(Math.random()<.5?-1:1)*rnd(.5,.9)}
+  shootAt(p,s*(HL+1),cl(tz*acc,-GW/2-1.5,GW/2+1.5),rnd(20,27)+(S(p,'sht')-80)*.15,rnd(2,7.5),cu);
 }
 function through(p,ax,az){
   const s=p.team?-1:1;let best=null,bs=-1e9;
@@ -608,7 +611,51 @@ function autoSwitch(dt){
 }
 
 /* yapay zekâ */
-const chasers=new Set();
+const chasers=new Set(),marks=new Map();
+const lvl=p=>p.team===1&&!NET.on?diff:1;
+function openAt(x,z,team){let m=99;for(const o of players)if(o.team!==team)m=Math.min(m,Math.hypot(o.x-x,o.z-z));return m}
+function laneOpen(ax,az,bx,bz,team){
+  const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1;let m=99;
+  for(const o of players){if(o.team===team)continue;const t=cl(((o.x-ax)*dx+(o.z-az)*dz)/L2,0,1);m=Math.min(m,Math.hypot(ax+dx*t-o.x,az+dz*t-o.z))}
+  return m;
+}
+function smartMate(p){
+  const s=p.team?-1:1,lv=lvl(p);let best=null,bs=-1e9;
+  for(const q of players){
+    if(q.team!==p.team||q===p||q.role==='gk')continue;
+    const d=d2(p,q);if(d<4||d>30)continue;
+    const op=Math.min(openAt(q.x,q.z,p.team),7),ln=laneOpen(p.x,p.z,q.x,q.z,p.team);
+    if(ln<1.3)continue;
+    const sc=(q.x-p.x)*s*.18+op*.5+Math.min(ln,4)*.4-d*.04;
+    if(sc>bs){bs=sc;best=q}
+  }
+  return bs>[2.6,1.9,1.5][lv]?best:null;
+}
+function pickMarks(){
+  marks.clear();const o=ball.owner;
+  for(const t of[0,1]){
+    if(!o||o.team===t)continue;
+    const s=t?-1:1,gx=-s*HL;
+    const opp=players.filter(q=>q.team!==t&&q.role!=='gk'&&q!==o).sort((a,b)=>Math.abs(a.x-gx)-Math.abs(b.x-gx));
+    const free=players.filter(q=>q.team===t&&q.role!=='gk'&&!chasers.has(q)&&hIdx(q)<0);
+    for(const a of opp){let bq=null,bd=1e9;for(const q of free){if([...marks.keys()].includes(q))continue;const d=d2(q,a);if(d<bd){bd=d;bq=q}}if(bq)marks.set(bq,a)}
+  }
+}
+function supportSpot(p){
+  const s=p.team?-1:1,o=ball.owner;
+  if(p.sT>0&&p.sx!==undefined){p.sT-=1/60;return}
+  p.sT=.45+Math.random()*.2;
+  const bx=cl(p.hx+cl(ball.x*.6,-12,12)+s*7,-HL+3,HL-3),bz=cl(p.hz*1.25+ball.z*.25,-HW+2,HW-2);
+  let best=[bx,bz],bs=-1e9;
+  for(let k=0;k<9;k++){
+    const a=k*.785,r=k?4.5:0,x=cl(bx+Math.cos(a)*r,-HL+3,HL-3),z=cl(bz+Math.sin(a)*r,-HW+2,HW-2);
+    let sc=Math.min(openAt(x,z,p.team),7)*.6+(x-bx)*s*.12-Math.hypot(x-p.x,z-p.z)*.05;
+    if(o)sc+=Math.min(laneOpen(o.x,o.z,x,z,p.team),4)*.5;
+    for(const q of players)if(q.team===p.team&&q!==p&&q.role!=='gk'){const d=Math.hypot(q.x-x,q.z-z);if(d<6)sc-=(6-d)*.35}
+    if(sc>bs){bs=sc;best=[x,z]}
+  }
+  p.sx=best[0];p.sz=best[1];
+}
 function pickChasers(){
   chasers.clear();
   for(const t of[0,1]){
@@ -649,11 +696,15 @@ function think(p,dt){
       const gx=s*HL,dg=Math.hypot(gx-p.x,p.z);
       let nd=99,no=null;
       for(const q of players)if(q.team!==p.team&&q.role!=='gk'){const d=d2(p,q);if(d<nd){nd=d;no=q}}
-      if(dg<[13,16,18][diff]&&p.hold>.25){shootAI(p);return}
-      if(nd<2.8&&p.hold>.35&&Math.random()<dt*3){if(Math.random()<.35&&through(p))return;const q=bestMate(p);if(q){pass(p,q);return}}
+      const lv=lvl(p),shotLane=laneOpen(p.x,p.z,gx,0,p.team);
+      const wait=lv>0&&dg>11&&nd>3.2&&p.hold<1.8&&shotLane>1;
+      if(dg<[13,16,18][diff]&&p.hold>.25&&!wait){shootAI(p);return}
+      if(nd<2.8&&p.hold>.35&&Math.random()<dt*3){if(Math.random()<.35&&through(p))return;const q=lv?smartMate(p)||bestMate(p):bestMate(p);if(q){pass(p,q);return}}
+      if(lv&&p.hold>.45&&Math.random()<dt*[0,1.1,1.8][lv]){const q=smartMate(p);if(q&&(q.x-p.x)*s>2){if(q.runT<=0&&(q.x-p.x)*s>6&&Math.random()<.4&&through(p))return;pass(p,q);return}}
       if(p.hold>.6&&p.x*s<8&&Math.random()<dt*.35&&through(p))return;
       tx=gx;tz=p.z*.6;
       if(no&&nd<5&&(no.x-p.x)*s>0)tz=p.z+(p.z>no.z?5:-5);
+      if(lv&&no&&nd<3.5){const ax=p.x-no.x,az=p.z-no.z,m=Math.hypot(ax,az)||1;tx=p.x+s*4+ax/m*2;tz=p.z+az/m*3.5}
       sp*=.88;
     }
   }else if(p.role==='gk'){
@@ -666,6 +717,12 @@ function think(p,dt){
     p.runT-=dt;tx=p.rx;tz=p.rz;
   }else if(chasers.has(p)){
     tx=ball.x;tz=ball.z;
+  }else if(o&&o.team===p.team&&lvl(p)>0){
+    supportSpot(p);tx=p.sx;tz=p.sz;
+  }else if(marks.has(p)&&lvl(p)>0){
+    const a=marks.get(p),gx=-s*HL,dx=gx-a.x,dz=-a.z,m=Math.hypot(dx,dz)||1,k=[0,1.8,1.3][lvl(p)];
+    tx=a.x+dx/m*k;tz=a.z+dz/m*k;
+    if(o){const t=.35;tx+=(o.x-tx)*t*.3;tz+=(o.z-tz)*t*.3}
   }else{
     const att=o?(o.team===p.team?1:-1):0;
     tx=cl(p.hx+cl(ball.x*.6,-12,12)+att*s*6,-HL+3,HL-3);
@@ -699,7 +756,7 @@ function poss(dt){
     if(ball.cool>0)return;
     let best=null,bd=1e9;
     for(const p of players){
-      if(p===ball.last&&ball.lastT>0)continue;
+      if(p===ball.last&&ball.lastT>0||p.miss>0)continue;
       const gk=p.role==='gk'&&Math.abs(p.x-(p.team?HL:-HL))<8;
       const d=d2(p,ball);
       if(d<(gk?1.5:.95)&&ball.y<(gk?2.6:1)&&d<bd){bd=d;best=p}
@@ -707,6 +764,7 @@ function poss(dt){
     if(!best)return;
     const spd=Math.hypot(ball.vx,ball.vz);
     if(best.role==='gk'&&spd>16&&Math.random()>cl((NET.on?.6:best.team?SAVE[diff]:.62)+(S(best,'gk')-80)*.012,.15,.95)){
+      if(Math.abs(ball.z-best.z)>.6&&Math.abs(ball.z)<GW/2){best.miss=.45;return}
       ball.vx*=-.35;ball.vz+=rnd(-7,7);ball.vy=rnd(1,4);ball.last=best;ball.lastT=.5;ball.cool=.2;return;
     }
     take(best);
@@ -739,7 +797,7 @@ function updBall(dt){
     if(Math.abs(ball.x)>HL+1.7){ball.x=sx*(HL+1.7);ball.vx*=-.2}
     if(Math.abs(ball.z)>GW/2-BR){ball.z=Math.sign(ball.z)*(GW/2-BR);ball.vz*=-.3}
     if(ball.y>GH-BR){ball.y=GH-BR;ball.vy=-Math.abs(ball.vy)*.3}
-  }else if(Math.abs(ball.x)>HL-BR){ball.x=Math.sign(ball.x)*(HL-BR);ball.vx*=-.6}
+  }else if(Math.abs(ball.x)>HL-BR&&!mouth){ball.x=Math.sign(ball.x)*(HL-BR);ball.vx*=-.6}
   if(Math.abs(ball.z)>HW-BR){ball.z=Math.sign(ball.z)*(HW-BR);ball.vz*=-.6}
 }
 
@@ -759,7 +817,7 @@ function goal(t){
 }
 function kickoff(){
   phase='run';
-  for(const p of players){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.dir=p.team?Math.PI:0;p.hold=0;p.runT=0;p.stunT=0;p.diveT=0;p.dv=0;p.thr=0}
+  for(const p of players){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.dir=p.team?Math.PI:0;p.hold=0;p.runT=0;p.stunT=0;p.diveT=0;p.dv=0;p.thr=0;p.miss=0}
   for(const c of CTX){c.slideT=c.skillT=c.stun=0;c.chg=-1}slideT=skillT=stun=0;chg=-1;
   const k=players.find(p=>p.team===kickTeam&&p.role==='f');
   k.x=(kickTeam?1:-1)*.6;k.z=0;
@@ -870,11 +928,11 @@ function update(dt){
     if(chg>=0){if(ball.owner!==ctl)chg=-1;else chg=Math.min(1,chg+dt*1.3)}
   }
   if(HUM.length){use(LOC);labels(!!ctl&&ball.owner===ctl,stam);pw()}
-  pickChasers();
+  pickChasers();pickMarks();
   for(const p of players)phase==='goal'?move(p,0,0,dt):think(p,dt);
   separate();updBall(dt);
   if(phase==='run')poss(dt);
-  for(const p of players){p.lie=p.stunT>0;p.spin=0;if(p.thr>0)p.thr-=dt;if(p.diveT>0&&ball.owner===p&&p.diveT<.45){p.diveT=0;p.dv=0}}
+  for(const p of players){p.lie=p.stunT>0;p.spin=0;if(p.thr>0)p.thr-=dt;if(p.miss>0)p.miss-=dt;if(p.diveT>0&&ball.owner===p&&p.diveT<.45){p.diveT=0;p.dv=0}}
   for(const i of HUM){use(i);if(ctl){ctl.lie=slideT>0||stun>0;ctl.spin=skillT>0?1-skillT/.32:0}}
   if(HUM.length)use(LOC);
 }
