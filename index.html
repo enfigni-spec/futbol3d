@@ -246,7 +246,7 @@ const ang=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832
 const AIS=[6.4,7.5,8.3],HS=8.7,STEAL=[1.0,1.9,2.9],GKS=[6.6,7.9,9.3],SAVE=[.4,.57,.72];
 /* gol sayısı: 0 az, 1 normal, 2 çok (online maçta hep normal) */
 let gol=1;try{const g=localStorage.getItem('kbc_gol');if(g==='0'||g==='2')gol=+g}catch(e){}
-const golN=()=>NET.on?1:gol,GSAVE=[.24,0,-.28],GREACH=[1.9,1.5,1.15],GACC=[1.2,1,.82],GSPD=[18,16,13],GKV=[1.12,1,.85];
+const golN=()=>NET.on?1:gol,GSAVE=[.24,0,-.28],GREACH=[1.9,1.5,1.15],GACC=[1.2,1,.82],GSPD=[18,16,13],GKV=[1.12,1,.85],GGRAB=[16,10,6],GDIVE=[3.5,2.6,1.8];
 const dev={x:0,z:0,spr:false},keys={},joy={id:null,x:0,y:0};let inp=dev;
 let diff=1,mode='demo',phase='run',paused=false,clock=180,score=[0,0],kickTeam=0,msgT=0,lock=0,ctl=null,chg=-1,stun=0;
 let stam=1,spr=false,sprBtn=false,slideT=0,slideHit=false,slideTry=false,skillT=0,skillCd=0,aim0=[1,0],skDir=[1,0];
@@ -775,7 +775,7 @@ function autoSwitch(dt){
 }
 
 /* yapay zekâ */
-const chasers=new Set(),marks=new Map();
+const chasers=new Set(),covers=new Map(),marks=new Map();
 const lvl=p=>p.team===1&&!NET.on?diff:1;
 function openAt(x,z,team){let m=99;for(const o of players)if(o.team!==team)m=Math.min(m,Math.hypot(o.x-x,o.z-z));return m}
 function laneOpen(ax,az,bx,bz,team){
@@ -821,13 +821,14 @@ function supportSpot(p){
   p.sx=best[0];p.sz=best[1];
 }
 function pickChasers(){
-  chasers.clear();
+  chasers.clear();covers.clear();
   for(const t of[0,1]){
     if(HUM.includes(t))continue;
     const o=ball.owner;if(o&&o.team===t)continue;
     const arr=players.filter(p=>p.team===t&&p.role!=='gk').sort((a,b)=>d2(a,ball)-d2(b,ball));
     chasers.add(arr[0]);
-    if(t===1&&diff===2&&o)chasers.add(arr[1]);
+    /* ikinci en yakın oyuncu topa koşmaz, top ile kale arasında kalıp araya girer */
+    if(o&&arr[1]){const s=t?-1:1,gx=-s*HL;if(Math.abs(arr[1].x-gx)<Math.abs(o.x-gx)+3||lvl(arr[1])>0)covers.set(arr[1],o)}
   }
 }
 function step(p,dt){p.x=cl(p.x+p.vx*dt,-HL+.3,HL-.3);p.z=cl(p.z+p.vz*dt,-HW+.3,HW-.3)}
@@ -879,11 +880,33 @@ function think(p,dt){
     tx=x0+s*(Math.abs(ball.x-x0)<20?1.6:.6);tz=cl(ball.z*.5,-GW/2+.6,GW/2-.6);sp=GKS[diff]*gf(p)*GKV[golN()];
     if(!o&&ball.vx*s<-6){const t=(x0-ball.x)/ball.vx;if(t>0&&t<1.6){tz=cl(ball.z+ball.vz*t,-GW/2-.3,GW/2+.3);if(p.diveT<=0&&t<.55&&Math.abs(tz-p.z)>1.1){p.diveT=.75;p.dv=Math.sign(tz-p.z)}}}
     if(p.diveT>0){p.diveT-=dt;if(p.diveT<=0)p.dv=0;else sp*=1.7}
+    /* top süren rakip ceza sahasına girince kaleci çıkar, yakına gelince ayağına atlar */
+    if(o&&o.team!==p.team&&hIdx(p)<0){
+      const dg=Math.abs(o.x-x0);
+      if(dg<13&&Math.abs(o.z)<11){
+        const k=cl(1-(dg-2)/10,0,1);
+        tx=x0+(ball.x-x0)*(.3+.7*k);tz=cl(ball.z*(.6+.4*k),-HW+1,HW-1);sp*=1.18;
+        const d=d2(p,ball);
+        if(p.diveT<=0&&d>1&&d<2.8&&dg<8&&Math.random()<dt*GDIVE[golN()]){p.diveT=.6;p.dv=Math.sign(ball.z-p.z)||1}
+        if(p.diveT>0){tx=ball.x;tz=ball.z}
+      }
+    }
     if(!o&&Math.abs(ball.x-x0)<8&&Math.abs(ball.z)<8&&!(ball.last&&ball.last.team===p.team&&ball.lastT>0)){tx=ball.x;tz=ball.z}
   }else if(p.runT>0){
     p.runT-=dt;tx=p.rx;tz=p.rz;
   }else if(chasers.has(p)){
     const as=airSpot();tx=as?as.x:ball.x;tz=as?as.z:ball.z;
+    if(o&&o.team!==p.team){
+      /* rakibin gideceği yere, kale tarafından gir */
+      const d=d2(p,ball),t=cl(d/9,0,.55),gx=-s*HL;
+      tx=ball.x+o.vx*t;tz=ball.z+o.vz*t;
+      const ex=gx-tx,ez=-tz,em=Math.hypot(ex,ez)||1;if(d>1.4){tx+=ex/em*.7;tz+=ez/em*.7}
+      if(d<7)sp*=[1.12,1.22,1.3][lvl(p)];
+    }
+  }else if(covers.has(p)){
+    const a=covers.get(p),gx=-s*HL,ex=gx-ball.x,ez=-ball.z,em=Math.hypot(ex,ez)||1,r=Math.min(5,Math.max(0,em-3));
+    tx=ball.x+ex/em*r+a.vx*.25;tz=ball.z+ez/em*r+a.vz*.25;
+    if(d2(p,ball)<2.6){tx=ball.x;tz=ball.z;sp*=[1.1,1.18,1.25][lvl(p)]}
   }else if(o&&o.team===p.team&&o.role!=='gk'&&o.x*s>HL-22&&Math.abs(o.z)>4.5&&(p.role==='f'||p.x*s>-12)){
     const oz=Math.sign(o.z)||1,mates=players.filter(m=>m.team===p.team&&m!==o&&m.role!=='gk'),k=mates.indexOf(p);
     const SP=[[HL-5.5,oz*1.6],[HL-6,-oz*2.6],[HL-10,-oz*.5]][k%3];tx=s*SP[0];tz=SP[1];sp*=1.08;
@@ -938,10 +961,18 @@ function poss(dt){
       SFX.grab();SFX.oh();ball.vx*=-.35;ball.vz+=rnd(-7,7);ball.vy=rnd(1,4);ball.last=best;ball.lastT=.5;ball.cool=.2;return;
     }
     take(best);
-  }else if(o.role!=='gk'&&ball.steal<=0){
-    for(const p of players){
+  }else if(o.role!=='gk'){
+    const g=players.find(q=>q.role==='gk'&&q.team!==o.team);
+    if(g&&hIdx(g)<0&&ball.steal<.35&&g.stunT<=0&&Math.abs(ball.x-(g.team?HL:-HL))<13){
+      const r=g.diveT>0?GREACH[golN()]+.5:GREACH[golN()]-.25;
+      if(d2(g,ball)<r&&Math.random()<dt*GGRAB[golN()]*(1+(S(g,'gk')-80)*.02)){SFX.grab();take(g);return}
+    }
+    /* depar atarken top ayaktan uzaklaşır: kapılması kolaylaşır; önüne giren oyuncu topu keser */
+    const loose=d2(o,ball)>1,od=Math.hypot(o.vx,o.vz)||1;
+    if(ball.steal<=0)for(const p of players){
       if(p.team===o.team||hIdx(p)>=0)continue;
-      if(d2(p,ball)<.95&&Math.random()<dt*(hIdx(o)>=0?STEAL[NET.on?1:diff]:1.9)*(1+(S(p,'def')-75)*.03)/(1+(S(o,'dri')-75)*.03)){take(p);break}
+      const d=d2(p,ball),front=((p.x-o.x)*o.vx+(p.z-o.z)*o.vz)/od>.3;
+      if(d<(loose?1.2:.95)&&Math.random()<dt*(hIdx(o)>=0?STEAL[NET.on?1:diff]:1.9)*(loose?2.6:1)*(front&&d<.8?2.5:1)*(1+(S(p,'def')-75)*.03)/(1+(S(o,'dri')-75)*.03)){take(p);break}
     }
   }
 }
