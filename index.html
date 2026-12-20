@@ -422,22 +422,43 @@ for(const s of[-1,1]){
 }
 
 /* oyuncular */
-const SK=[0xf1c9a5,0xd9a57a,0xa8714a,0x6e4529,0xe8b98f];
-const G={b:new THREE.CylinderGeometry(.33,.4,.92,12),s:new THREE.CylinderGeometry(.38,.35,.36,12),l:new THREE.CylinderGeometry(.11,.09,.55,8),h:new THREE.SphereGeometry(.26,14,10),hr:new THREE.SphereGeometry(.27,14,8,0,6.29,0,1.3)};
+const CG=(a,b,h,n)=>new THREE.CylinderGeometry(a,b,h,n||10),SG=(r,w,h,...x)=>new THREE.SphereGeometry(r,w||10,h||8,...x);
+const G={tor:CG(.3,.22,.62,16),sho:SG(.13),pel:CG(.25,.27,.26,14),neck:CG(.07,.08,.16,8),head:SG(.2,18,14),
+  hair:SG(.218,18,10,0,6.29,0,1.32),buzz:SG(.207,18,10,0,6.29,0,1.2),curl:new THREE.IcosahedronGeometry(.235,1),bun:SG(.095),
+  longb:new THREE.BoxGeometry(.1,.36,.34),moh:new THREE.BoxGeometry(.36,.11,.06),beard:SG(.206,16,10,Math.PI-1.25,2.5,1.45,1.15),goat:SG(.06),
+  band:CG(.214,.214,.05,18),eye:SG(.032,8,6),pup:SG(.018,6,5),brow:new THREE.BoxGeometry(.02,.022,.07),nose:SG(.034,8,6),ear:SG(.048,8,6),mouth:new THREE.BoxGeometry(.02,.018,.08),
+  slv:CG(.1,.09,.2),uarm:CG(.074,.064,.3,8),farm:CG(.064,.052,.27,8),hand:SG(.062,8,6),glove:SG(.085,8,6),
+  sleg:CG(.14,.126,.18),thigh:CG(.11,.09,.42),shin:CG(.09,.066,.42),boot:new THREE.BoxGeometry(.28,.1,.13)};
 const FORM=[['gk',-HL+1.3,0],['d',-15,-7],['d',-15,7],['f',-5,-6],['f',-5,6]];
-const players=[];
+const players=[],EYEM=new THREE.MeshBasicMaterial({color:0xffffff}),PUPM=new THREE.MeshBasicMaterial({color:0x111111});
 function mkP(team,i){
   const[role,hx,hz]=FORM[i],s=team?-1:1,g=new THREE.Group();
-  const m={b:M(0xffffff),s:M(0xffffff),l:M(0xffffff),h:M(0xe0b48a),r:M(0x1f1408)};
-  const parts=[],bd=new THREE.Group();g.add(bd);
-  const b=new THREE.Mesh(G.b,m.b);b.position.y=1.12;parts.push(b);
-  const sh=new THREE.Mesh(G.s,m.s);sh.position.y=.6;parts.push(sh);
-  const h=new THREE.Mesh(G.h,m.h);h.position.y=1.86;parts.push(h);
-  const hr=new THREE.Mesh(G.hr,m.r);hr.position.y=1.88;hr.rotation.z=-.35;parts.push(hr);
-  const hips=[-.15,.15].map(z=>{const hp=new THREE.Group();hp.position.set(0,.55,z);const l=new THREE.Mesh(G.l,m.l);l.position.y=-.27;l.castShadow=true;hp.add(l);bd.add(hp);return hp});
-  for(const p of parts){p.castShadow=true;bd.add(p)}
+  const m={b:M(0xffffff),sl:M(0xffffff),s:M(0xffffff),l:M(0xffffff),h:M(0xe0b48a),r:M(0x1f1408),bt:M(0x111827),hd:M(0xe0b48a),bd:M(0x1f1408),ac:M(0xffffff)};
+  const bd=new THREE.Group();g.add(bd);
+  const mk=(geo,mat,par,x,y,z,sh)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);if(sh!==0)o.castShadow=true;par.add(o);return o};
+  const tor=mk(G.tor,m.b,bd,0,1.25,0);tor.scale.x=.76;g.scale.setScalar(1.1);
+  mk(G.pel,m.s,bd,0,.95,0);
+  for(const z of[-.29,.29])mk(G.sho,m.sl,bd,0,1.47,z);
+  mk(G.neck,m.h,bd,0,1.6,0);
+  const hd=new THREE.Group();hd.position.set(0,1.79,0);bd.add(hd);
+  const head=mk(G.head,m.h,hd,0,0,0);head.scale.set(.95,1.08,.92);
+  for(const z of[-.068,.068]){mk(G.eye,EYEM,hd,.168,.03,z,0).scale.set(.6,1,1);mk(G.pup,PUPM,hd,.19,.03,z,0);mk(G.brow,m.r,hd,.178,.085,z,0)}
+  mk(G.nose,m.h,hd,.2,-.01,0,0);mk(G.mouth,PUPM,hd,.183,-.085,0,0);
+  for(const z of[-.19,.19])mk(G.ear,m.h,hd,-.01,0,z,0);
+  const hair={0:mk(G.hair,m.r,hd,-.015,.015,0),1:mk(G.buzz,m.r,hd,-.01,.005,0),2:mk(G.curl,m.r,hd,-.03,.06,0),3:mk(G.hair,m.r,hd,-.015,.015,0),4:mk(G.hair,m.r,hd,-.015,.015,0),6:mk(G.moh,m.r,hd,-.02,.2,0)};
+  for(const k of[0,1,3,4]){hair[k].rotation.z=.28;hair[k].scale.set(.97,1.1,.95)}hair[2].scale.set(1,.92,1);
+  const bun=mk(G.bun,m.r,hd,-.2,.1,0),lng=mk(G.longb,m.r,hd,-.13,-.1,0);
+  const brd=mk(G.beard,m.bd,hd,0,0,0,0);brd.scale.set(.97,1.08,.94);const goat=mk(G.goat,m.r,hd,.16,-.15,0,0),band=mk(G.band,m.ac,hd,-.01,.08,0,0);band.rotation.z=.28;
+  const arms=[-.32,.32].map(z=>{const sh=new THREE.Group();sh.position.set(0,1.47,z);bd.add(sh);
+    mk(G.slv,m.sl,sh,0,-.08,0);mk(G.uarm,m.h,sh,0,-.17,0);
+    const el=new THREE.Group();el.position.y=-.31;sh.add(el);mk(G.farm,m.h,el,0,-.13,0);
+    const hn=mk(G.hand,m.hd,el,0,-.28,0);return{sh,el,hn}});
+  const legs=[-.13,.13].map(z=>{const hp=new THREE.Group();hp.position.set(0,.9,z);bd.add(hp);
+    mk(G.sleg,m.s,hp,0,-.07,0);mk(G.thigh,m.h,hp,0,-.21,0);
+    const kn=new THREE.Group();kn.position.y=-.42;hp.add(kn);mk(G.shin,m.l,kn,0,-.21,0);mk(G.boot,m.bt,kn,.05,-.43,0);
+    return{hp,kn}});
   scene.add(g);
-  return{team,role,hx:hx*s,hz,x:hx*s,z:hz,vx:0,vz:0,sp:0,dir:team?Math.PI:0,hold:0,g,bd,hips,hr,m,info:null,runT:0,stunT:0,ph:Math.random()*6,kA:0};
+  return{team,role,hx:hx*s,hz,x:hx*s,z:hz,vx:0,vz:0,sp:0,dir:team?Math.PI:0,hold:0,g,bd,hd,hips:legs.map(l=>l.hp),knees:legs.map(l=>l.kn),arms,hair,bun,lng,brd,goat,band,m,info:null,runT:0,stunT:0,ph:Math.random()*6,kA:0,thr:0,diveT:0,dv:0,dk:0,gr:0};
 }
 for(const t of[0,1])for(let i=0;i<5;i++)players.push(mkP(t,i));
 const texC={};
@@ -454,10 +475,15 @@ function shirtTex(c1,c2,pt,num){
   return texC[key]=new THREE.CanvasTexture(c);
 }
 function dress(p,kit,gkc){
-  const pl=p.info.pl,tr=p.info.tr,c1=p.role==='gk'?gkc:kit.c1,c2=p.role==='gk'?'#111111':kit.c2;
-  p.m.b.map=shirtTex(c1,c2,p.role==='gk'?'p':kit.pt,String(pl[1]));p.m.b.needsUpdate=true;
-  p.m.s.color.set(p.role==='gk'?'#111111':kit.sh);p.m.l.color.set(c1);
-  p.m.h.color.set(SKINS[tr.sk]);p.m.r.color.set(HAIRC[tr.hc]);p.hr.visible=tr.hs!==5;
+  const pl=p.info.pl,tr=p.info.tr,gk=p.role==='gk',c1=gk?gkc:kit.c1,c2=gk?'#111111':kit.c2;
+  p.m.b.map=shirtTex(c1,c2,gk?'p':kit.pt,String(pl[1]));p.m.b.needsUpdate=true;p.m.sl.color.set(c1);
+  p.m.s.color.set(gk?'#111111':kit.sh);p.m.l.color.set(c1);
+  p.m.h.color.set(SKINS[tr.sk]);p.m.r.color.set(HAIRC[tr.hc]);p.m.bt.color.set(BOOTS[tr.bt]||BOOTS[0]);
+  p.m.hd.color.set(gk?'#f8fafc':SKINS[tr.sk]);for(const a of p.arms)a.hn.geometry=gk?G.glove:G.hand;
+  for(const k in p.hair)p.hair[k].visible=+k===tr.hs;p.bun.visible=tr.hs===3;p.lng.visible=tr.hs===4;
+  p.brd.visible=tr.bd===1||tr.bd===2;p.goat.visible=tr.bd===3;
+  p.m.bd.color.set(HAIRC[tr.hc]);if(tr.bd===1)p.m.bd.color.lerp(new THREE.Color(SKINS[tr.sk]),.55);
+  p.band.visible=tr.ac===1;
 }
 const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.82,30),new THREE.MeshBasicMaterial({color:0xd9f540,side:THREE.DoubleSide}));
 ring.rotation.x=-Math.PI/2;ring.position.y=.04;ring.visible=false;scene.add(ring);
@@ -618,7 +644,7 @@ function think(p,dt){
     p.hold+=dt;
     if(p.role==='gk'){
       sp=0;
-      if(p.hold>.8){const q=bestMate(p);if(q)pass(p,q);else kick(p,s,rnd(-.3,.3),24,6);return}
+      if(p.hold>1.1){const q=bestMate(p);if(q){const tx=q.x+q.vx*.35,tz=q.z+q.vz*.35,d=Math.hypot(tx-p.x,tz-p.z);if(d<24){kick(p,tx-p.x,tz-p.z,cl(d*1.05+6,9,21),d>14?4.5:2.2);p.kA=0;p.thr=.4}else pass(p,q)}else kick(p,s,rnd(-.3,.3),24,6);return}
     }else{
       const gx=s*HL,dg=Math.hypot(gx-p.x,p.z);
       let nd=99,no=null;
@@ -633,7 +659,8 @@ function think(p,dt){
   }else if(p.role==='gk'){
     const x0=-s*(HL-1.1);
     tx=x0+s*(Math.abs(ball.x-x0)<20?1.6:.6);tz=cl(ball.z*.5,-GW/2+.6,GW/2-.6);sp=GKS[diff]*gf(p);
-    if(!o&&ball.vx*s<-6){const t=(x0-ball.x)/ball.vx;if(t>0&&t<1.6)tz=cl(ball.z+ball.vz*t,-GW/2-.3,GW/2+.3)}
+    if(!o&&ball.vx*s<-6){const t=(x0-ball.x)/ball.vx;if(t>0&&t<1.6){tz=cl(ball.z+ball.vz*t,-GW/2-.3,GW/2+.3);if(p.diveT<=0&&t<.55&&Math.abs(tz-p.z)>1.1){p.diveT=.75;p.dv=Math.sign(tz-p.z)}}}
+    if(p.diveT>0){p.diveT-=dt;if(p.diveT<=0)p.dv=0;else sp*=1.7}
     if(!o&&Math.abs(ball.x-x0)<8&&Math.abs(ball.z)<8&&!(ball.last&&ball.last.team===p.team&&ball.lastT>0)){tx=ball.x;tz=ball.z}
   }else if(p.runT>0){
     p.runT-=dt;tx=p.rx;tz=p.rz;
@@ -694,9 +721,9 @@ function updBall(dt){
   const px=ball.x,o=ball.owner;
   if(o){
     const oi=hIdx(o);if(oi>=0)use(oi);
-    const dd=oi>=0&&spr&&Math.hypot(inp.x,inp.z)>.3?1.3:.72;
-    const tx=o.x+Math.cos(o.dir)*dd,tz=o.z+Math.sin(o.dir)*dd,k=Math.min(1,dt*18),pz=ball.z;
-    ball.x+=(tx-ball.x)*k;ball.z+=(tz-ball.z)*k;ball.y=BR;
+    const gk=o.role==='gk',dd=gk?.46:oi>=0&&spr&&Math.hypot(inp.x,inp.z)>.3?1.3:.72;
+    const tx=o.x+Math.cos(o.dir)*dd,tz=o.z+Math.sin(o.dir)*dd,k=Math.min(1,dt*(gk?24:18)),pz=ball.z;
+    ball.x+=(tx-ball.x)*k;ball.z+=(tz-ball.z)*k;ball.y=gk?ball.y+(1.18-ball.y)*k:BR;
     ball.vx=(ball.x-px)/dt;ball.vz=(ball.z-pz)/dt;ball.vy=0;
   }else{
     ball.vy-=22*dt;
@@ -732,7 +759,7 @@ function goal(t){
 }
 function kickoff(){
   phase='run';
-  for(const p of players){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.dir=p.team?Math.PI:0;p.hold=0;p.runT=0;p.stunT=0}
+  for(const p of players){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.dir=p.team?Math.PI:0;p.hold=0;p.runT=0;p.stunT=0;p.diveT=0;p.dv=0;p.thr=0}
   for(const c of CTX){c.slideT=c.skillT=c.stun=0;c.chg=-1}slideT=skillT=stun=0;chg=-1;
   const k=players.find(p=>p.team===kickTeam&&p.role==='f');
   k.x=(kickTeam?1:-1)*.6;k.z=0;
@@ -847,7 +874,7 @@ function update(dt){
   for(const p of players)phase==='goal'?move(p,0,0,dt):think(p,dt);
   separate();updBall(dt);
   if(phase==='run')poss(dt);
-  for(const p of players){p.lie=p.stunT>0;p.spin=0}
+  for(const p of players){p.lie=p.stunT>0;p.spin=0;if(p.thr>0)p.thr-=dt;if(p.diveT>0&&ball.owner===p&&p.diveT<.45){p.diveT=0;p.dv=0}}
   for(const i of HUM){use(i);if(ctl){ctl.lie=slideT>0||stun>0;ctl.spin=skillT>0?1-skillT/.32:0}}
   if(HUM.length)use(LOC);
 }
@@ -860,11 +887,22 @@ function draw(dt){
   for(const p of players){
     p.g.position.set(p.x,0,p.z);p.g.rotation.y=-p.dir;
     const r=Math.min(1,p.sp/5);p.ph+=dt*p.sp*1.7;
-    const sw=Math.sin(p.ph)*r*.75;
+    const sn=Math.sin(p.ph),cs=Math.cos(p.ph),sw=sn*r*.8;
+    const gk=p.role==='gk',grab=gk&&Math.hypot(ball.x-p.x,ball.z-p.z)<.95&&ball.y>.8;
+    p.gr+=((grab?1:0)-p.gr)*Math.min(1,dt*12);p.dk+=((p.dv?1:0)-p.dk)*Math.min(1,dt*(p.dv?10:4));
     p.hips[0].rotation.z=sw;p.hips[1].rotation.z=-sw;
-    if(p.kA>0){p.kA-=dt;p.hips[0].rotation.z=1.25*Math.sin((1-p.kA/.3)*Math.PI)}
-    p.g.position.y=Math.abs(Math.sin(p.ph))*.07*r;
-    p.bd.rotation.z=p.lie?1.15:0;p.bd.position.y=p.lie?.35:0;
+    p.knees[0].rotation.z=-(Math.max(0,cs)*1.15*r+.06);p.knees[1].rotation.z=-(Math.max(0,-cs)*1.15*r+.06);
+    let a0=-sw*.9,a1=sw*.9,ax=.12+.06*r,el=.35+.55*r;
+    if(p.kA>0){p.kA-=dt;const q=Math.sin((1-p.kA/.3)*Math.PI);p.hips[0].rotation.z=1.25*q;p.knees[0].rotation.z=-.5*(1-q);p.hips[1].rotation.z=-.15;ax=.55*q+.12;a0=-.5*q;a1=.4*q}
+    if(gk&&!p.dv&&p.gr<.5&&p.sp<4){ax=.45;el=.9;a0=a1=.35}
+    if(p.gr>0){a0+=(1.25-a0)*p.gr;a1+=(1.25-a1)*p.gr;ax+=(-.22-ax)*p.gr;el+=(.75-el)*p.gr}
+    if(p.thr>0){const q=1-p.thr/.4;a0=2.7-2.3*q;a1=.3;el=.2}
+    if(p.dk>.02){a0+=(2.9-a0)*p.dk;a1+=(2.9-a1)*p.dk;ax*=1-p.dk;el*=1-p.dk}
+    p.arms[0].sh.rotation.set(ax,0,a0);p.arms[1].sh.rotation.set(-ax,0,a1);
+    p.arms[0].el.rotation.z=el;p.arms[1].el.rotation.z=el;
+    p.g.position.y=Math.abs(sn)*.07*r;
+    const ls=p.dv?Math.sign(p.dv*Math.cos(p.dir))||1:p.bd.rotation.x>0?1:-1;
+    p.bd.rotation.x=ls*1.2*p.dk;p.bd.rotation.z=p.lie?1.15:-.13*r;p.bd.position.y=p.lie?.35:-.25*p.dk;
     p.bd.rotation.y=p.spin?p.spin*6.283:0;
   }
   ring.visible=!!ctl&&mode==='match';
@@ -1043,7 +1081,7 @@ function onData(m){
 }
 let snapT=0,inT=0;
 function snap(){
-  const P=[];for(const p of players)P.push(r2(p.x),r2(p.z),r2(p.dir),r2(p.sp),p.lie?1:0,r2(p.spin||0),r2(p.kA>0?p.kA:0));
+  const P=[];for(const p of players)P.push(r2(p.x),r2(p.z),r2(p.dir),r2(p.sp),p.lie?1:p.dv?(p.dv>0?2:3):0,r2(p.spin||0),r2(p.kA>0?p.kA:p.thr>0?-p.thr:0));
   use(1);const u=[ctl&&ball.owner===ctl?1:0,r2(stam),r2(chg),chg>=0&&curlNow(aim0)!==0?1:0],k=players.indexOf(ctl);use(LOC);
   return{t:'s',c:r2(clock),sc:score,ph:phase,b:[r2(ball.x),r2(ball.y),r2(ball.z),r2(ball.vx),r2(ball.vz)],p:P,k,u};
 }
@@ -1058,7 +1096,7 @@ function guestStep(dt){
   const m=NET.snap;if(!m)return;
   const k=Math.min(1,dt*14),a=m.p;
   for(let i=0;i<10;i++){const p=players[i],o=i*7;
-    p.x+=(a[o]-p.x)*k;p.z+=(a[o+1]-p.z)*k;p.dir+=ang(a[o+2],p.dir)*k;p.sp=+a[o+3]||0;p.lie=!!a[o+4];p.spin=+a[o+5]||0;if(a[o+6]>0&&p.kA<=0)p.kA=+a[o+6];}
+    p.x+=(a[o]-p.x)*k;p.z+=(a[o+1]-p.z)*k;p.dir+=ang(a[o+2],p.dir)*k;p.sp=+a[o+3]||0;p.lie=a[o+4]===1;p.dv=a[o+4]===2?1:a[o+4]===3?-1:0;p.spin=+a[o+5]||0;if(a[o+6]>0&&p.kA<=0)p.kA=+a[o+6];if(a[o+6]<0&&p.thr<=0)p.thr=-a[o+6];if(p.thr>0)p.thr-=dt;}
   const b=m.b;ball.x+=(b[0]-ball.x)*k;ball.y+=(b[1]-ball.y)*k;ball.z+=(b[2]-ball.z)*k;ball.vx=+b[3]||0;ball.vz=+b[4]||0;
   if(Math.ceil(m.c)!==Math.ceil(clock)){clock=+m.c;tm()}else clock=+m.c;
   if(Array.isArray(m.sc)&&(m.sc[0]!==score[0]||m.sc[1]!==score[1])){score=[+m.sc[0]||0,+m.sc[1]||0];sc()}
