@@ -102,12 +102,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#0f1d33;padding:5px;border-radius:12px}
 .seg button{height:44px;border:0;border-radius:9px;background:transparent;color:#a9b8cc;font-size:20px;font-weight:600}
 .seg button.on{background:#24395c;color:#fff}
+.seg.lb{grid-template-columns:auto repeat(3,minmax(0,1fr));margin-top:8px}
+.seg.lb span{align-self:center;padding:0 8px 0 6px;color:#a9b8cc;font:600 17px "Barlow Condensed",sans-serif;white-space:nowrap}
 .keys{margin:16px 0 0;font-size:14px;color:#a9b8cc}
 .rot{display:none;margin:8px 0 0;font-size:14px;color:var(--acc)}
 @media (orientation:portrait) and (max-width:700px){.rot{display:block}}
 .big{font:800 72px/1 "Barlow Condensed",sans-serif;margin:8px 0}
 .big b{display:inline-block;padding:0 10px}
-@media (max-height:480px){.card{padding:14px 18px}.card h1{font-size:36px}.sub{margin-bottom:10px}.btn{height:44px;font-size:20px;margin-top:8px}.keys{display:none}.big{font-size:52px}}
+@media (max-height:480px){.card{padding:14px 18px}.card h1{font-size:36px}.sub{margin-bottom:10px}.btn{height:44px;font-size:20px;margin-top:8px}.keys{display:none}.big{font-size:52px}.seg button{height:38px;font-size:18px}.seg.lb{margin-top:6px}}
 </style>
 <style>
 #rotov{display:none;position:fixed;inset:0;z-index:9;place-items:center;text-align:center;background:var(--bg);padding:24px}
@@ -122,6 +124,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
     <h1>kongo bongo congo</h1>
     <p class="sub">30 takım · 5'e 5 arcade maç · 3 dakika</p>
     <div class="seg" id="dif"><button data-d="0">Kolay</button><button data-d="1" class="on">Normal</button><button data-d="2">Zor</button></div>
+    <div class="seg lb" id="gol"><span>Gol sayısı</span><button data-g="0">Az</button><button data-g="1" class="on">Normal</button><button data-g="2">Çok</button></div>
     <button class="btn pri" id="go">Bilgisayara karşı oyna</button>
     <button class="btn" id="onl">Arkadaşınla online</button>
     <p class="keys" id="mMsg" style="color:var(--acc)"></p>
@@ -241,6 +244,9 @@ const $=i=>document.getElementById(i);
 const cl=(v,a,b)=>v<a?a:v>b?b:v,rnd=(a,b)=>a+Math.random()*(b-a);
 const ang=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
 const AIS=[6.4,7.5,8.3],HS=8.7,STEAL=[1.0,1.9,2.9],GKS=[6.6,7.9,9.3],SAVE=[.4,.57,.72];
+/* gol sayısı: 0 az, 1 normal, 2 çok (online maçta hep normal) */
+let gol=1;try{const g=localStorage.getItem('kbc_gol');if(g==='0'||g==='2')gol=+g}catch(e){}
+const golN=()=>NET.on?1:gol,GSAVE=[.24,0,-.28],GREACH=[1.9,1.5,1.15],GACC=[1.2,1,.82],GSPD=[18,16,13],GKV=[1.12,1,.85];
 const dev={x:0,z:0,spr:false},keys={},joy={id:null,x:0,y:0};let inp=dev;
 let diff=1,mode='demo',phase='run',paused=false,clock=180,score=[0,0],kickTeam=0,msgT=0,lock=0,ctl=null,chg=-1,stun=0;
 let stam=1,spr=false,sprBtn=false,slideT=0,slideHit=false,slideTry=false,skillT=0,skillCd=0,aim0=[1,0],skDir=[1,0];
@@ -621,7 +627,7 @@ function shootAt(p,tx,tz,pow,lift,curl){
   kick(p,dx,dz,pow,lift);ball.curl=curl||0;
 }
 function shootAI(p){
-  const s=p.team?-1:1,acc=(p.team===1?[1.35,1.05,.85][diff]:1)*cl(1.2-(S(p,'sht')-70)*.012,.7,1.5);
+  const s=p.team?-1:1,acc=GACC[golN()]*(p.team===1?[1.35,1.05,.85][diff]:1)*cl(1.2-(S(p,'sht')-70)*.012,.7,1.5);
   const c=diff===2&&Math.random()<.4?rnd(-1,1):0;
   const gk=players.find(q=>q.team!==p.team&&q.role==='gk'),lv=lvl(p);
   let tz=rnd(-GW/2,GW/2);
@@ -870,7 +876,7 @@ function think(p,dt){
     }
   }else if(p.role==='gk'){
     const x0=-s*(HL-1.1);
-    tx=x0+s*(Math.abs(ball.x-x0)<20?1.6:.6);tz=cl(ball.z*.5,-GW/2+.6,GW/2-.6);sp=GKS[diff]*gf(p);
+    tx=x0+s*(Math.abs(ball.x-x0)<20?1.6:.6);tz=cl(ball.z*.5,-GW/2+.6,GW/2-.6);sp=GKS[diff]*gf(p)*GKV[golN()];
     if(!o&&ball.vx*s<-6){const t=(x0-ball.x)/ball.vx;if(t>0&&t<1.6){tz=cl(ball.z+ball.vz*t,-GW/2-.3,GW/2+.3);if(p.diveT<=0&&t<.55&&Math.abs(tz-p.z)>1.1){p.diveT=.75;p.dv=Math.sign(tz-p.z)}}}
     if(p.diveT>0){p.diveT-=dt;if(p.diveT<=0)p.dv=0;else sp*=1.7}
     if(!o&&Math.abs(ball.x-x0)<8&&Math.abs(ball.z)<8&&!(ball.last&&ball.last.team===p.team&&ball.lastT>0)){tx=ball.x;tz=ball.z}
@@ -923,11 +929,11 @@ function poss(dt){
       if(p===ball.last&&ball.lastT>0||p.miss>0)continue;
       const gk=p.role==='gk'&&Math.abs(p.x-(p.team?HL:-HL))<8;
       const d=d2(p,ball);
-      if(d<(gk?1.5:.95)&&ball.y<(gk?2.6:1)&&d<bd){bd=d;best=p}
+      if(d<(gk?GREACH[golN()]:.95)&&ball.y<(gk?2.6:1)&&d<bd){bd=d;best=p}
     }
     if(!best){air();return}
     const spd=Math.hypot(ball.vx,ball.vz);
-    if(best.role==='gk'&&spd>16&&Math.random()>cl((NET.on?.6:best.team?SAVE[diff]:.62)+(S(best,'gk')-80)*.012,.15,.95)){
+    if(best.role==='gk'&&spd>GSPD[golN()]&&Math.random()>cl((NET.on?.6:(best.team?SAVE[diff]:.62)+GSAVE[gol])+(S(best,'gk')-80)*.012,.15,.95)){
       if(Math.abs(ball.z-best.z)>.6&&Math.abs(ball.z)<GW/2){best.miss=.45;return}
       SFX.grab();SFX.oh();ball.vx*=-.35;ball.vz+=rnd(-7,7);ball.vy=rnd(1,4);ball.last=best;ball.lastT=.5;ball.cool=.2;return;
     }
@@ -1225,6 +1231,8 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='Space')act('sU')});
 addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{SFX.pause(document.hidden);if(document.hidden&&mode==='match'&&phase!=='over'&&!NET.on){paused=true;show('pause')}});
 
+$('gol').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gol=+b.dataset.g;try{localStorage.setItem('kbc_gol',gol)}catch(x){}for(const x of $('gol').querySelectorAll('button'))x.classList.toggle('on',x===b)});
+for(const x of $('gol').querySelectorAll('button'))x.classList.toggle('on',+x.dataset.g===gol);
 $('dif').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;diff=+b.dataset.d;for(const x of $('dif').children)x.classList.toggle('on',x===b)});
 $('go').onclick=()=>{$('mMsg').textContent='';openPick(0)};$('again').onclick=again;
 $('lgT').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lgSel=b.dataset.l;openPick(pickStep)});
