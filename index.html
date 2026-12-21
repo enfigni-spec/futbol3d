@@ -246,7 +246,7 @@ const ang=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832
 const AIS=[6.4,7.5,8.3],HS=8.7,STEAL=[1.0,1.9,2.9],GKS=[6.6,7.9,9.3],SAVE=[.4,.57,.72];
 /* gol sayısı: 0 az, 1 normal, 2 çok (online maçta hep normal) */
 let gol=1;try{const g=localStorage.getItem('kbc_gol');if(g==='0'||g==='2')gol=+g}catch(e){}
-const golN=()=>NET.on?1:gol,GSAVE=[.24,0,-.28],GREACH=[1.9,1.5,1.15],GACC=[1.2,1,.82],GSPD=[18,16,13],GKV=[1.12,1,.85],GGRAB=[16,10,6],GDIVE=[3.5,2.6,1.8];
+const golN=()=>NET.on?1:gol,GSAVE=[.24,0,-.28],GREACH=[1.9,1.5,1.15],GACC=[1.2,1,.82],GSPD=[16,13.5,11],GKV=[1.12,1,.85],GGRAB=[16,10,6],GREACT=[.35,.7,1.05],GDIVE=[3.5,2.6,1.8];
 const dev={x:0,z:0,spr:false},keys={},joy={id:null,x:0,y:0};let inp=dev;
 let diff=1,mode='demo',phase='run',paused=false,clock=180,score=[0,0],kickTeam=0,msgT=0,lock=0,ctl=null,chg=-1,stun=0;
 let stam=1,spr=false,sprBtn=false,slideT=0,slideHit=false,slideTry=false,skillT=0,skillCd=0,aim0=[1,0],skDir=[1,0];
@@ -620,6 +620,8 @@ function kick(p,dx,dz,pow,lift,hand){
   const m=Math.hypot(dx,dz)||1;ball.owner=null;SFX.kick(pow,hand);
   ball.vx=dx/m*pow;ball.vz=dz/m*pow;ball.vy=lift;ball.curl=0;
   ball.cool=.12;ball.last=p;ball.lastT=.4;p.hold=0;p.kA=.3;p.dir=Math.atan2(dz,dx);
+  /* sert şutta kaleci bir an geç tepki verir */
+  if(pow>17&&p.role!=='gk'){const s=p.team?-1:1,g=players.find(q=>q.team!==p.team&&q.role==='gk');if(g&&dx*s>0&&Math.abs(s*HL-p.x)<30)g.react=rnd(.1,.26)*GREACT[golN()]}
 }
 function shootAt(p,tx,tz,pow,lift,curl){
   let dx=tx-p.x,dz=tz-p.z;const d=Math.hypot(dx,dz)||1;
@@ -631,8 +633,10 @@ function shootAI(p){
   const c=diff===2&&Math.random()<.4?rnd(-1,1):0;
   const gk=players.find(q=>q.team!==p.team&&q.role==='gk'),lv=lvl(p);
   let tz=rnd(-GW/2,GW/2);
-  let cu=c;if(gk&&Math.random()<[.35,.7,.85][lv]){const side=gk.z>p.z*.3?-1:1;tz=side*rnd(GW/2-1.6,GW/2-.5);if(Math.random()<[0,.3,.45][lv])cu=(Math.random()<.5?-1:1)*rnd(.5,.9)}
-  shootAt(p,s*(HL+1),cl(tz*acc,-GW/2-1.5,GW/2+1.5),rnd(20,27)+(S(p,'sht')-80)*.15,rnd(2,7.5),cu);
+  let cu=c;if(gk&&Math.random()<[.55,.8,.9][lv]){const side=gk.z>p.z*.3?-1:1;tz=side*rnd(GW/2-1.5,GW/2-.45);if(Math.random()<[.1,.3,.45][lv])cu=(Math.random()<.5?-1:1)*rnd(.5,.9)}
+  /* güçlü vuruş: uzaktan daha sert, çoğu zaman yerden ya da orta yükseklikte */
+  const dg=Math.hypot(s*HL-p.x,p.z),pow=rnd(24,30)-[3.5,0,0][lv]+Math.max(0,dg-12)*.35+(S(p,'sht')-80)*.15;
+  shootAt(p,s*(HL+1),cl(tz*acc,-GW/2-1.5,GW/2+1.5),pow,Math.random()<.6?rnd(1.5,4):rnd(4,7),cu);
 }
 function through(p,ax,az){
   const s=p.team?-1:1;let best=null,bs=-1e9;
@@ -863,7 +867,11 @@ function think(p,dt){
       let nd=99,no=null;
       for(const q of players)if(q.team!==p.team&&q.role!=='gk'){const d=d2(p,q);if(d<nd){nd=d;no=q}}
       const lv=lvl(p),shotLane=laneOpen(p.x,p.z,gx,0,p.team);
-      const wait=lv>0&&dg>11&&nd>3.2&&p.hold<1.8&&shotLane>1;
+      const wait=lv>0&&dg>11&&nd>3.2&&p.hold<1.1&&shotLane>1;
+      const ogk=players.find(q=>q.team!==p.team&&q.role==='gk'),out=ogk&&Math.abs(ogk.x-gx)>2.6;
+      /* baskı yerse, kaleci çıkınca ya da uzaktan boşluk görünce sert şut */
+      if(p.hold>.15&&((lv>0&&dg<[16,19,21][lv]&&nd<2.2)||(out&&dg<[12,17,17][lv]))){shootAI(p);return}
+      if(p.hold>.3&&dg<[19,22,25][diff]&&shotLane>1.2&&Math.random()<dt*[.25,1.1,1.5][lv]){shootAI(p);return}
       if(p.x*s>HL-16&&Math.abs(p.z)>5.5&&p.hold>.25&&Math.random()<dt*[1.5,3,4][lv]){let q=null,bq=99;for(const m of players)if(m.team===p.team&&m!==p&&m.role!=='gk'&&m.x*s>HL-20&&Math.abs(m.z)<9){const dd=Math.abs(m.z)+(HL-m.x*s)*.3;if(dd<bq){bq=dd;q=m}}if(q){cross(p,q);return}}
       if(dg<[13,16,18][diff]&&p.hold>.25&&!wait&&(Math.abs(p.z)<6||dg<10||Math.random()<dt*2)){shootAI(p);return}
       if(nd<2.8&&p.hold>.35&&Math.random()<dt*3){if(Math.random()<.35&&through(p))return;const q=lv?smartMate(p)||bestMate(p):bestMate(p);if(q){pass(p,q);return}}
@@ -880,6 +888,7 @@ function think(p,dt){
     tx=x0+s*(Math.abs(ball.x-x0)<20?1.6:.6);tz=cl(ball.z*.5,-GW/2+.6,GW/2-.6);sp=GKS[diff]*gf(p)*GKV[golN()];
     if(!o&&ball.vx*s<-6){const t=(x0-ball.x)/ball.vx;if(t>0&&t<1.6){tz=cl(ball.z+ball.vz*t,-GW/2-.3,GW/2+.3);if(p.diveT<=0&&t<.55&&Math.abs(tz-p.z)>1.1){p.diveT=.75;p.dv=Math.sign(tz-p.z)}}}
     if(p.diveT>0){p.diveT-=dt;if(p.diveT<=0)p.dv=0;else sp*=1.7}
+    if(p.react>0){p.react-=dt;sp*=.12}
     /* top süren rakip ceza sahasına girince kaleci çıkar, yakına gelince ayağına atlar */
     if(o&&o.team!==p.team&&hIdx(p)<0){
       const dg=Math.abs(o.x-x0);
@@ -956,7 +965,7 @@ function poss(dt){
     }
     if(!best){air();return}
     const spd=Math.hypot(ball.vx,ball.vz);
-    if(best.role==='gk'&&spd>GSPD[golN()]&&Math.random()>cl((NET.on?.6:(best.team?SAVE[diff]:.62)+GSAVE[gol])+(S(best,'gk')-80)*.012,.15,.95)){
+    if(best.role==='gk'&&spd>GSPD[golN()]&&Math.random()>cl((NET.on?.6:(best.team?SAVE[diff]:.62)+GSAVE[gol])+(S(best,'gk')-80)*.012-Math.max(0,spd-23)*.03-(Math.abs(ball.z-best.z)*.16+Math.max(0,ball.y-1.5)*.25),.1,.95)){
       if(Math.abs(ball.z-best.z)>.6&&Math.abs(ball.z)<GW/2){best.miss=.45;return}
       SFX.grab();SFX.oh();ball.vx*=-.35;ball.vz+=rnd(-7,7);ball.vy=rnd(1,4);ball.last=best;ball.lastT=.5;ball.cool=.2;return;
     }
@@ -1045,7 +1054,7 @@ function celebrate(p,dt){
 }
 function kickoff(){
   phase='run';celeb=null;
-  for(const p of players){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.dir=p.team?Math.PI:0;p.hold=0;p.runT=0;p.stunT=0;p.diveT=0;p.dv=0;p.thr=0;p.miss=0;p.cp=0;p.hdT=0;p.bkT=0;p.vol=0;p.airB=null}
+  for(const p of players){p.x=p.hx;p.z=p.hz;p.vx=p.vz=0;p.dir=p.team?Math.PI:0;p.hold=0;p.runT=0;p.stunT=0;p.diveT=0;p.dv=0;p.thr=0;p.miss=0;p.cp=0;p.react=0;p.hdT=0;p.bkT=0;p.vol=0;p.airB=null}
   for(const c of CTX){c.slideT=c.skillT=c.stun=0;c.chg=-1}slideT=skillT=stun=0;chg=-1;
   const k=players.find(p=>p.team===kickTeam&&p.role==='f');
   k.x=(kickTeam?1:-1)*.6;k.z=0;
